@@ -1,0 +1,33 @@
+old install Performing Streamed Install
+Success
+     versionCode=6 minSdk=26 targetSdk=34
+
+upgrade Performing Streamed Install
+Success
+      versionCode=7 minSdk=26 targetSdk=34
+    versionName=AL001
+
+device 2026-12-31 16:42:55
+next 1 want 2027-01-01 05:15:00 got 2027-01-01 05:15:00 tz +0000 OK
+next 2 want 2027-01-01 07:00:00 got 2027-01-01 07:00:00 tz +0000 OK
+next 3 want None got None tz +0000 OK
+next 4 want 2027-01-01 15:00:00 got 2027-01-01 15:00:00 tz +0000 OK
+next 5 want 2027-01-07 06:05:00 got 2027-01-07 06:05:00 tz +0000 OK
+saved <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <long name="next2" value="1798786800000" />
+    <string name="s">[{"id":81,"name":"اذان فجر"}]</string>
+    <long name="next1" value="1798780500000" />
+    <string name="v">[{"id":71,"name":"اللہ اکبر"}]</string>
+    <int name="lastId" value="1798735414" />
+    <string name="l">[{"id":1,"h":5,"m":15,"on":true,"times":33,"kind":"t","say":"سبحان اللہ","name":"فجر","rise":true,"again":true},{"id":2,"h":7,"m":0,"on":true,"times":10,"kind":"v","voice":71,"snd":81,"rep":1,"days":62},{"id":3,"h":14,"m":30,"on":false,"times":3,"kind":"q","rep":0,"name":"قیلولہ"},{"id":4,"h":15,"m":0,"on":true,"times":5,"kind":"q","rep":2},{"id":5,"h":6,"m":5,"on":true,"times":5,"kind":"q","rep":1,"days":16},{"id":1798735414,"h":16,"m":43,"on":true,"snd":0,"times":3,"kind":"q","again":false,"say":"سبحان اللہ","rep":1,"days":30,"rise":true,"name":""}]</string>
+    <long name="next4" value="1798815600000" />
+    <long name="next5" value="1799301900000" />
+    <long name="next1798735414" value="1799080980000" />
+</map>
+
+after test top: .Ring
+after quiz top: .Main stopped still on after test: True
+real one-time: top .Ring ringing True switched off True next gone True
+check answered top: .Main stopped
+
