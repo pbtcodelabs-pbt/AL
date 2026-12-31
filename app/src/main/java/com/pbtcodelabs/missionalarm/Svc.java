@@ -15,6 +15,7 @@ public class Svc extends Service {
     if(wl!=null) wl.acquire(600000);
     /* needs "display over other apps" */
     if(!visible && !call && now>freeUntil && now-hidden>2000 && Settings.canDrawOverlays(Svc.this)) front(Svc.this);
+    if(visible!=calm && (visible || now-hidden>2000)){ calm=visible; try{ startForeground(1,note(!calm)); }catch(Exception e){} }
     h.postDelayed(this,1000); }};
   void buzz(boolean on){ if(on==buzzing) return; buzzing=on;
     try{ Vibrator v=getSystemService(Vibrator.class); if(on) v.vibrate(VibrationEffect.createWaveform(new long[]{0,600,500},0),new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()); else v.cancel(); }catch(Exception e){} }
@@ -23,14 +24,18 @@ public class Svc extends Service {
   static void front(Context c){ try{ c.startActivity(new Intent(c,Ring.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); }catch(Exception e){} }
   static void quiet(boolean q){ quiet=q; try{ if(mp!=null){ if(q) mp.pause(); else mp.start(); } }catch(Exception e){} }
   static void soft(boolean q){ soft=q; float v=vol(q); try{ if(mp!=null) mp.setVolume(v,v); }catch(Exception e){} }
+  /* loud: opens the alarm screen. Once that screen is in front a quiet one takes over, so no banner covers the clock */
+  boolean calm;
+  Notification note(boolean loud){
+    String c=loud?"ring3":"ring4"; NotificationChannel ch=new NotificationChannel(c,loud?"الارم":"الارم بج رہا ہے",loud?NotificationManager.IMPORTANCE_HIGH:NotificationManager.IMPORTANCE_LOW); ch.setSound(null,null); ch.enableVibration(false); ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+    getSystemService(NotificationManager.class).createNotificationChannel(ch); PendingIntent p=PendingIntent.getActivity(this,1,new Intent(this,Ring.class),PendingIntent.FLAG_IMMUTABLE);
+    Notification.Builder b=new Notification.Builder(this,c).setSmallIcon(R.drawable.icon_note).setColor(Ui.DAWN).setContentTitle("مشن الارم").setContentText("بند کرنے کے لیے مشن مکمل کریں").setCategory(Notification.CATEGORY_ALARM).setOngoing(true).setContentIntent(p);
+    if(loud) b.setFullScreenIntent(p,true); return b.build(); }
   public int onStartCommand(Intent i,int f,int s){
     int id=i!=null?i.getIntExtra("id",0):Store.ringing(this);
     boolean already=mp!=null && id==Store.ringing(this);
     if(id!=0) Store.ringing(this,id);
-    NotificationChannel ch=new NotificationChannel("ring3","الارم",NotificationManager.IMPORTANCE_HIGH); ch.setSound(null,null); ch.enableVibration(false); ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-    getSystemService(NotificationManager.class).createNotificationChannel(ch);
-    PendingIntent p=PendingIntent.getActivity(this,1,new Intent(this,Ring.class),PendingIntent.FLAG_IMMUTABLE);
-    startForeground(1,new Notification.Builder(this,"ring3").setSmallIcon(R.drawable.icon_note).setContentTitle("مشن الارم").setContentText("بند کرنے کے لیے مشن مکمل کریں").setCategory(Notification.CATEGORY_ALARM).setOngoing(true).setContentIntent(p).setFullScreenIntent(p,true).build());
+    calm=false; startForeground(1,note(true));
     if(id==0){ stopSelf(); return START_NOT_STICKY; }
     if(already) return START_STICKY;
     if(wl==null){ wl=getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"alarm:ring"); wl.setReferenceCounted(false); }

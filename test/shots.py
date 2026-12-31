@@ -24,7 +24,8 @@ def seed(alarms,extra=''):
 def start():
   sh(f'am start -n {P}/.Main'); time.sleep(4)
   if 'isn' in sh('dumpsys window | grep -i mCurrentFocus') or 'Not Responding' in sh('dumpsys window | grep mCurrentFocus'): tap('Wait')
-sp.run(['adb','install','-r','-g','app/build/outputs/apk/debug/app-debug.apk']); sh('settings put system screen_off_timeout 1800000')
+import glob; o=glob.glob('old/*.apk'); say('old install',sp.run(['adb','install',o[0]],capture_output=True,text=True).stdout,sh(f'dumpsys package {P} | grep versionCode'))
+u=sp.run(['adb','install','-r','-g','app/build/outputs/apk/debug/app-debug.apk'],capture_output=True,text=True); say('upgrade',u.stdout,u.stderr[-300:],sh(f'dumpsys package {P} | grep -E "versionCode|versionName"')); sh('settings put system screen_off_timeout 1800000')
 sh('locksettings set-disabled true'); sh('settings put global hide_error_dialogs 1'); sh('settings put secure immersive_mode_confirmations confirmed'); time.sleep(25); [sh('input keyevent 4') for _ in range(2)]; start(); shot('01_empty')
 for c in [f'appops set {P} SYSTEM_ALERT_WINDOW allow',f'appops set {P} USE_FULL_SCREEN_INTENT allow',f'dumpsys deviceidle whitelist +{P}']: sh(c)
 now=datetime.datetime.fromisoformat(sh('date +%Y-%m-%dT%H:%M:%S').strip()); say('device',now)
@@ -61,7 +62,7 @@ for k in range(12):
   if not c: say('no answer',q); break
   n=c[0]; sh(f'input tap {(n[2]+n[4])//2} {(n[3]+n[5])//2}'); time.sleep(.5)
   if k==1: shot('22_quiz_sun')
-shot('23_done'); time.sleep(4); p=html.unescape(prefs()); say('after quiz top:',top(),'ringing' if 'name="ringing"' in p else 'stopped','still on after test:', '"on":true' in p)
+shot('23_done'); time.sleep(4); p=html.unescape(prefs()); say('after quiz top:',top(),'ringing' if 'name="ringing"' in p else 'stopped','still on after test:', bool(re.search(r'"on":\s*true',p)))
 # a real ring of a one-time alarm: must switch itself off; and rings while another screen is open
 sh('svc wifi disable; settings put global auto_time 0'); 
 t=datetime.datetime.fromisoformat(sh('date +%Y-%m-%dT%H:%M:%S').strip())+datetime.timedelta(seconds=75)

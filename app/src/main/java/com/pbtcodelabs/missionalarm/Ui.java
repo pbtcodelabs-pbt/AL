@@ -13,12 +13,12 @@ class Ui {
   /* Nastaleeq looks small at a given size, so Urdu text is enlarged by K */
   static final float K=1.22f; static Typeface font;
   static Typeface font(Context c){ if(font==null) try{ font=c.getResources().getFont(R.font.nastaleeq); }catch(Exception e){ font=Typeface.DEFAULT; } return font; }
-  static void clockFont(TextView t,float size){ t.setTypeface(Typeface.create("sans-serif-light",0)); t.setTextSize(size); }
+  static void clockFont(TextView t,float size){ t.setTypeface(Typeface.create("sans-serif-light",0)); t.setTextSize(size); t.setPadding(0,0,0,0); }
   static int dp(Context c,float v){ return (int)(v*c.getResources().getDisplayMetrics().density+.5f); }
   static Drawable shape(Context c,int fill,int edge,float radius){ GradientDrawable g=new GradientDrawable(); g.setColor(fill); g.setCornerRadius(dp(c,radius)); if(edge!=0) g.setStroke(dp(c,1.5f),edge); return g; }
   static Drawable press(Context c,int fill,int edge,float radius){ return new RippleDrawable(ColorStateList.valueOf(0x40FFFFFF),shape(c,fill,edge,radius),shape(c,-1,0,radius)); }
   static LinearLayout.LayoutParams lp(Context c,int w,int h,float weight,int l,int t,int r,int b){ LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(w,h,weight); p.setMargins(dp(c,l),dp(c,t),dp(c,r),dp(c,b)); return p; }
-  static TextView text(LinearLayout l,String s,float size,int color){ TextView t=new TextView(l.getContext()); t.setText(s); t.setTypeface(font(l.getContext())); t.setTextSize(size*K); t.setLineSpacing(0,1.05f); t.setIncludeFontPadding(false); t.setTextColor(color); l.addView(t,lp(l.getContext(),-1,-2,0,0,2,0,2)); return t; }
+  static TextView text(LinearLayout l,String s,float size,int color){ TextView t=new TextView(l.getContext()); t.setText(s); t.setTypeface(font(l.getContext())); t.setTextSize(size*K); t.setLineSpacing(0,1.05f); t.setIncludeFontPadding(false); /* room for dots and the arm of kaf, which rise above the line */ t.setPadding(0,(int)(size*K*.36f*l.getResources().getDisplayMetrics().scaledDensity),0,0); t.setTextColor(color); l.addView(t,lp(l.getContext(),-1,-2,0,0,2,0,2)); return t; }
   static TextView head(LinearLayout l,String s){ TextView t=text(l,s,16,CREAM); t.setLayoutParams(lp(l.getContext(),-1,-2,0,4,14,4,0)); return t; }
   static ImageView pic(LinearLayout l,int icon,int color,float size){ Context c=l.getContext(); ImageView v=new ImageView(c); v.setImageResource(icon); v.setImageTintList(ColorStateList.valueOf(color)); l.addView(v,new LinearLayout.LayoutParams(dp(c,size),dp(c,size))); return v; }
 

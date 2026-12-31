@@ -121,7 +121,7 @@ public class Main extends Activity {
     if(rep==Store.DAYS){ Ui.Flow f=Ui.flow(l); int m=d.optInt("days"); for(int i=0;i<7;i++){ int bit=1<<DAY[i]; Ui.chip(f,DAYS[i],(m&bit)!=0,()->{ put("days",m^bit); form(); }); } }
 
     Ui.head(l,"بند کرنے کا مشن"); LinearLayout r=Ui.row(l); r.setPadding(0,Ui.dp(this,4),0,Ui.dp(this,4)); for(int i=0;i<4;i++){ String to=KIND[i]; tile(r,KICON[i],KINDS[i],kd.equals(to),()->{ if(to.equals("q")!=sums) put("times",to.equals("q")?3:10); put("kind",to); form(); }); }
-    Ui.text(l,photo?"محفوظ کی ہوئی چیز کی دوبارہ تصویر لیں":sums?"آسان جمع تفریق، چار جوابوں میں سے درست دبائیں":kd.equals("t")?"پڑھیں اور دائرہ دبائیں، کوئی بھی پڑھ سکتا ہے":"صرف آپ کی ریکارڈ کی ہوئی آواز گنی جائے گی",14,Ui.DIM).setPadding(Ui.dp(this,4),0,Ui.dp(this,4),0);
+    Ui.text(l,photo?"محفوظ کی ہوئی چیز کی دوبارہ تصویر لیں":sums?"آسان جمع تفریق، چار جوابوں میں سے درست دبائیں":kd.equals("t")?"پڑھیں اور دائرہ دبائیں، کوئی بھی پڑھ سکتا ہے":"صرف آپ کی ریکارڈ کی ہوئی آواز گنی جائے گی",14,Ui.DIM);
     if(kd.equals("t")){ Ui.Flow f=Ui.flow(l); for(String s:SAY) Ui.chip(f,s,s.equals(d.optString("say")),()->{ put("say",s); form(); }); }
     if(photo){ JSONArray p=d.optJSONArray("photos"); int n=p==null?0:p.length(); Ui.line(Ui.card(l,false),R.drawable.i_image,n==0?"تصویر چنیں":n+" تصویریں چنی ہیں",n==0?"محفوظ تصویر یا نئی کھینچیں":"بدلنے کے لیے دبائیں",Ui.DAWN,()->go(()->photos(true))); }
     else {
@@ -138,7 +138,7 @@ public class Main extends Activity {
     EditText e=field(d.optString("name"),"الارم کا نام، مثلاً: فجر"); l.addView(e,Ui.lp(this,-1,-2,0,0,8,0,8)); e.addTextChangedListener(new TextWatcher(){ public void beforeTextChanged(CharSequence s,int a,int b,int c){} public void onTextChanged(CharSequence s,int a,int b,int c){} public void afterTextChanged(Editable s){ put("name",s.toString()); } });
     Ui.main(foot(),R.drawable.i_check,"الارم محفوظ کریں",this::set);
   }
-  void tile(LinearLayout r,int icon,String s,boolean on,Runnable f){ LinearLayout b=new LinearLayout(this); b.setOrientation(1); b.setGravity(Gravity.CENTER); b.setBackground(on?Ui.press(this,Ui.DAWN,0,16):Ui.press(this,Ui.CARD,Ui.LINE,16)); b.setSelected(on); b.setContentDescription(s); b.setOnClickListener(v->f.run()); r.addView(b,Ui.lp(this,0,Ui.dp(this,84),1,3,0,3,0)); int c=on?Ui.NIGHT:Ui.CREAM; Ui.pic(b,icon,c,26); TextView t=Ui.text(b,s,14,c); t.setGravity(Gravity.CENTER); t.setMaxLines(1); }
+  void tile(LinearLayout r,int icon,String s,boolean on,Runnable f){ LinearLayout b=new LinearLayout(this); b.setOrientation(1); b.setGravity(Gravity.CENTER); b.setBackground(on?Ui.press(this,Ui.DAWN,0,16):Ui.press(this,Ui.CARD,Ui.LINE,16)); b.setSelected(on); b.setContentDescription(s); b.setOnClickListener(v->f.run()); r.addView(b,Ui.lp(this,0,Ui.dp(this,84),1,3,0,3,0)); int c=on?Ui.NIGHT:Ui.CREAM; Ui.pic(b,icon,c,26); TextView t=Ui.text(b,s,13,c); t.setGravity(Gravity.CENTER); t.setMaxLines(1); t.setLayoutParams(new LinearLayout.LayoutParams(-1,-2)); }
   void set(){
     String kd=Store.kind(d); boolean photo=kd.equals("p"); JSONArray p=d.optJSONArray("photos");
     if(d.optInt("rep")==Store.DAYS && d.optInt("days")==0){ say("کم از کم ایک دن چنیں"); return; }

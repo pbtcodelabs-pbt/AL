@@ -20,7 +20,7 @@ public class Ring extends Activity {
     want=new ImageView(this); want.setAdjustViewBounds(true); want.setVisibility(View.GONE); l.addView(want,Ui.lp(this,-1,Ui.dp(this,150),0,0,4,0,8));
     stage=new FrameLayout(this); l.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
     dial=new Dial(this); stage.addView(dial,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER)); dial.setOnClickListener(v->{ if(over) return; if(check){ again=false; done(); } else if(kind.equals("p")) camera(); else if(kind.equals("q")) ask(); else if(kind.equals("t") && voice!=null) tap(); else listen(); });
-    msg=Ui.text(l,"",19,Ui.CREAM); msg.setGravity(Gravity.CENTER); msg.setMinLines(2);
+    msg=Ui.text(l,"",19,Ui.CREAM); msg.setGravity(Gravity.CENTER); msg.setMinLines(2); msg.setBackground(Ui.shape(this,0x990C1230,0,20)); msg.setPadding(p,p/2,p,p/2);
     tools=Ui.row(l); tools.setVisibility(View.GONE); Ui.main(tools,R.drawable.i_camera,"تصویر لیں",this::snap); Ui.side(tools,R.drawable.i_torch,"ٹارچ",()->{ if(cam!=null) cam.torch(); });
     View sos=Ui.pill(l,R.drawable.i_phone,"ہنگامی کال",Ui.CREAM,this::emergency); sos.setLayoutParams(Ui.lp(this,-2,Ui.dp(this,44),0,0,14,0,0));
     if(check) say("کیا آپ جاگ رہے ہیں؟ دائرہ دبائیں، ورنہ ایک منٹ بعد الارم پھر بجے گا",Ui.CREAM);
@@ -71,7 +71,7 @@ public class Ring extends Activity {
     quiz=new LinearLayout(this); quiz.setOrientation(1); quiz.setGravity(Gravity.CENTER); quiz.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
     TextView q=Ui.text(quiz,a+(minus?" - ":" + ")+b+" = ?",50,Ui.CREAM); Ui.clockFont(q,50); q.setGravity(Gravity.CENTER); q.setTextDirection(View.TEXT_DIRECTION_LTR);
     LinearLayout r=null; for(int i=0;i<4;i++){ if(i%2==0) r=Ui.row(quiz); int x=o.get(i); TextView v=Ui.chip(r,String.valueOf(x),false,()->reply(x)); Ui.clockFont(v,32); v.setLayoutParams(Ui.lp(this,0,Ui.dp(this,84),1,5,5,5,5)); }
-    stage.addView(quiz,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER)); say("باقی سوال: "+left(),Ui.CREAM);
+    stage.addView(quiz,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER)); say("باقی سوال: "+left(),Ui.CREAM); paint();
   }
   void reply(int x){
     if(over || quiz==null) return; boolean ok=x==answer; if(ok){ hits++; Store.prefs(this).edit().putInt("count",hits).apply(); quiz.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); }
