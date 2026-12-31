@@ -1,0 +1,16 @@
+<resources>
+  <color name="night">#0C1230</color>
+  <color name="dawn">#FFC271</color>
+  <style name="App" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/night</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+    <item name="android:navigationBarColor">@color/night</item>
+    <item name="android:colorAccent">@color/dawn</item>
+    <item name="android:colorControlNormal">@color/dawn</item>
+    <item name="android:alertDialogTheme">@style/Ask</item>
+  </style>
+  <style name="Ask" parent="@android:style/Theme.Material.Dialog.Alert">
+    <item name="android:windowBackground">@drawable/dialog</item>
+    <item name="android:colorAccent">@color/dawn</item>
+  </style>
+</resources>
