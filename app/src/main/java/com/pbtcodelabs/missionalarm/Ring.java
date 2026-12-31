@@ -10,10 +10,10 @@ public class Ring extends Activity {
     if(quiz!=null && System.currentTimeMillis()>quizUntil){ closeQuiz(); say("جواب نہیں ملا، دائرہ دبا کر دوبارہ شروع کریں",Ui.ROSE); }
     if(cam!=null && !checking && System.currentTimeMillis()>camUntil){ closeCam(); say("وقت ختم ہو گیا، کیمرہ دوبارہ کھولیں",Ui.ROSE); }
     h.postDelayed(this,1000); }};
-  public void onCreate(Bundle b){ super.onCreate(b); getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); id=Store.ringing(this); if(id==0){ finish(); return; }
+  public void onCreate(Bundle b){ super.onCreate(b); getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); if(Build.VERSION.SDK_INT>=28){ WindowManager.LayoutParams w=getWindow().getAttributes(); w.layoutInDisplayCutoutMode=1; getWindow().setAttributes(w); } id=Store.ringing(this); if(id==0){ finish(); return; }
     JSONObject o=Store.get(this,"l",id); if(o==null) o=new JSONObject();
     times=o.optInt("times"); kind=Store.kind(o); again=o.optBoolean("again"); check=Svc.checking(this); hits=Math.max(0,Math.min(times-1,Store.prefs(this).getInt("count",0))); step=Store.prefs(this).getInt("step",0);
-    l=new LinearLayout(this); l.setOrientation(1); l.setGravity(Gravity.CENTER_HORIZONTAL); l.setLayoutDirection(View.LAYOUT_DIRECTION_RTL); int p=Ui.dp(this,20); l.setPadding(p,p*2,p,p);
+    l=new LinearLayout(this); l.setOrientation(1); l.setGravity(Gravity.CENTER_HORIZONTAL); l.setLayoutDirection(View.LAYOUT_DIRECTION_RTL); int p=Ui.dp(this,20); l.setPadding(p,p*5/2,p,p*3/2);
     sky=new Sky(getResources().getDisplayMetrics().density,0); l.setBackground(sky); setContentView(l);
     clock=Ui.text(l,"",56,Ui.CREAM); Ui.clockFont(clock,56); clock.setGravity(Gravity.CENTER); clock.setTextDirection(View.TEXT_DIRECTION_LTR);
     String nm=o.optString("name"); if(!nm.isEmpty()) Ui.text(l,nm,22,Ui.DAWN).setGravity(Gravity.CENTER);

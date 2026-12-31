@@ -21,9 +21,11 @@ def prefs(): return sh(f'run-as {P} cat {D}')
 def seed(alarms,extra=''):
   sh(f'am force-stop {P}'); x="<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map><string name=\"l\">"+html.escape(json.dumps(alarms,ensure_ascii=False))+'</string><string name="v">'+html.escape('[{"id":71,"name":"اللہ اکبر"}]')+'</string><string name="s">'+html.escape('[{"id":81,"name":"اذان فجر"}]')+'</string>'+extra+'</map>'
   open('a.xml','w').write(x); sp.run(['adb','push','a.xml','/data/local/tmp/a.xml'],capture_output=True); sh(f'chmod 644 /data/local/tmp/a.xml; run-as {P} mkdir -p /data/user_de/0/{P}/shared_prefs; run-as {P} cp /data/local/tmp/a.xml {D}')
-def start(): sh(f'am start -n {P}/.Main'); time.sleep(4)
+def start():
+  sh(f'am start -n {P}/.Main'); time.sleep(4)
+  if 'isn' in sh('dumpsys window | grep -i mCurrentFocus') or 'Not Responding' in sh('dumpsys window | grep mCurrentFocus'): tap('Wait')
 sp.run(['adb','install','-r','-g','app/build/outputs/apk/debug/app-debug.apk']); sh('settings put system screen_off_timeout 1800000')
-sh('locksettings set-disabled true'); start(); shot('01_empty')
+sh('locksettings set-disabled true'); sh('settings put global hide_error_dialogs 1'); sh('settings put secure immersive_mode_confirmations confirmed'); time.sleep(25); [sh('input keyevent 4') for _ in range(2)]; start(); shot('01_empty')
 for c in [f'appops set {P} SYSTEM_ALERT_WINDOW allow',f'appops set {P} USE_FULL_SCREEN_INTENT allow',f'dumpsys deviceidle whitelist +{P}']: sh(c)
 now=datetime.datetime.fromisoformat(sh('date +%Y-%m-%dT%H:%M:%S').strip()); say('device',now)
 A=[dict(id=1,h=5,m=15,on=True,times=33,kind='t',say='سبحان اللہ',name='فجر',rise=True,again=True),
@@ -63,7 +65,7 @@ shot('23_done'); time.sleep(4); p=html.unescape(prefs()); say('after quiz top:',
 # a real ring of a one-time alarm: must switch itself off; and rings while another screen is open
 sh('svc wifi disable; settings put global auto_time 0'); 
 t=datetime.datetime.fromisoformat(sh('date +%Y-%m-%dT%H:%M:%S').strip())+datetime.timedelta(seconds=75)
-seed([dict(id=9,h=t.hour,m=t.minute,on=True,times=33,kind='t',say='سبحان اللہ',rep=2,name='فجر',rise=False)]); start(); sh('input keyevent 3'); time.sleep(max(5,t.second and 0)+85); shot('30_ring_tasbeeh'); p=html.unescape(prefs()); say('real one-time: top',top(),'ringing','name="ringing"' in p,'switched off','"on":false' in p, 'next gone','next9' not in p)
+seed([dict(id=9,h=t.hour,m=t.minute,on=True,times=33,kind='t',say='سبحان اللہ',rep=2,name='فجر',rise=False)]); start(); sh('input keyevent 3'); time.sleep(85); shot('30_ring_tasbeeh'); p=html.unescape(prefs()); say('real one-time: top',top(),'ringing','name="ringing"' in p,'switched off','"on":false' in p, 'next gone','next9' not in p)
 sh(f'input tap {W//2} {mid}'); time.sleep(1.2); shot('31_tasbeeh_on')
 # are you awake
 seed(one,'<int name="ringing" value="9" /><long name="check" value="%d" />'%(int(sh('date +%s'))*1000+55000)); start(); time.sleep(2); shot('32_check'); sh(f'input tap {W//2} {mid}'); time.sleep(4); say('check answered top:',top(),'ringing' if 'name="ringing"' in prefs() else 'stopped')
