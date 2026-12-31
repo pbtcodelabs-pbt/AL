@@ -1,5 +1,6 @@
 name: Test AL001
-on: [push]
+on: { push: { branches: [al001-test] } }
+permissions: { contents: write }
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -15,6 +16,5 @@ jobs:
         with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_6, emulator-options: "-no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim -camera-back emulated", script: python3 test/shots.py }
       - run: cp app/build/outputs/apk/debug/app-debug.apk out/AL001.apk
         if: always()
-      - uses: actions/upload-artifact@v4
+      - run: cd out && git init -q -b al001-out && git add -A && git -c user.name=bot -c user.email=bot@localhost commit -qm out && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" al001-out
         if: always()
-        with: { name: out, path: out }
