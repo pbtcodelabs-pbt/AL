@@ -4,6 +4,7 @@ def ver(s):
     m = re.search(r'AL#(\d{3})', s); return int(m[1]) if m else 0
 def bad(m): print('::error::' + m); sys.exit(1)
 zs = [z for z in glob.glob('**/*', recursive=True) if z.lower().endswith('.zip')]
+if not zs: print('کوئی زپ نہیں، کام نہیں'); sys.exit(0)
 if len(zs) != 1: bad(f'ایک زپ چاہیے، ملیں {len(zs)}')
 z = zipfile.ZipFile(zs[0]); G = 'app/build.gradle'; files = {}
 for n in z.namelist():
