@@ -77,7 +77,7 @@ public class Main extends Activity {
     small(r,R.drawable.i_trash,"حذف",Ui.RED,()->ask("یہ الارم حذف کریں؟",()->{ Store.cancel(this,id); Store.remove(this,"l",id); Store.file(this,"sound",id).delete(); home(); }));
     Ui.flip(r,on,"الارم آن یا آف",x->{ try{ o.put("on",x); }catch(JSONException e){} Store.put(this,"l",o); plan(o); home(); });
   }
-  void small(LinearLayout r,int icon,String what,int color,Runnable f){ ImageView v=Ui.icon(r,icon,what,color,f); int p=Ui.dp(this,12); v.setBackground(new android.graphics.drawable.InsetDrawable(Ui.press(this,Ui.SOFT,0,20),Ui.dp(this,3))); v.setPadding(p,p,p,p); /* after the background, which sets its own */ }
+  void small(LinearLayout r,int icon,String what,int color,Runnable f){ ImageView v=Ui.icon(r,icon,what,color,f); int p=Ui.dp(this,12); v.setBackground(new android.graphics.drawable.InsetDrawable(Ui.press(this,Ui.SOFT,0,20),Ui.dp(this,3))); v.setPadding(p*5/6,p,p*5/6,p); v.getLayoutParams().width=Ui.dp(this,40); /* after the background, which sets its own */ }
   boolean toMission; /* opened from the mission button: the page starts at the mission */
   void edit(JSONObject o,boolean mission){ try{ d=new JSONObject(o.toString()); }catch(JSONException e){ return; } put("kind",Store.kind(o)); if(o.optInt("times")==0) put("times",10); if(o.optString("say").isEmpty()) put("say",SAY[0]); toMission=mission; go(this::form); }
   boolean plan(JSONObject o){ boolean ok=Store.schedule(this,o); if(!ok) say("فون نے الارم کی اجازت نہیں دی، اوپر ڈھال کے نشان سے اجازتیں دیکھیں"); return ok; }
