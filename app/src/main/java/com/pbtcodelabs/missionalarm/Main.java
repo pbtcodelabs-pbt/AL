@@ -7,6 +7,7 @@ public class Main extends Activity {
   static final String[] KIND={"t","v","q","p"}, KINDS={"تسبیح","میری آواز","حساب","تصویر"}, SAY={"سبحان اللہ","الحمد للہ","اللہ اکبر","لا الہ الا اللہ","استغفر اللہ","لا الہ الا اللہ محمد رسول اللہ"};
   static final String[] DAYS={"پیر","منگل","بدھ","جمعرات","جمعہ","ہفتہ","اتوار"}, REP={"روزانہ","خاص دن","ایک بار"};
   static final String[] NEED={"android.permission.RECORD_AUDIO","android.permission.CAMERA","android.permission.POST_NOTIFICATIONS"};
+  static final String SHARE="⏰ مشن الارم\nایسا الارم جو صرف بٹن سے بند نہیں ہوتا: پہلے تسبیح، حساب، اپنی آواز یا تصویر کا مشن پورا کریں، تب بند ہوگا۔\nبالکل مفت۔ ڈاؤن لوڈ کریں:\nhttps://github.com/pbtcodelabs-pbt/pbtcodelabs-pbt.github.io/releases/download/apk-missionalarm/MissionAlarm.apk";
   final Runnable tick=new Runnable(){ public void run(){ if(soon!=null) soon.setText(soonText()); ui.postDelayed(this,10000); }};
   public void onCreate(Bundle b){ super.onCreate(b); getWindow().setBackgroundDrawable(new Sky(getResources().getDisplayMetrics().density,.22f)); requestPermissions(NEED,9); screen=this::home;
     if(b!=null && b.getString("d")!=null) try{ d=new JSONObject(b.getString("d")); if(b.getBoolean("form")) screen=this::form; }catch(JSONException e){}
@@ -44,7 +45,8 @@ public class Main extends Activity {
     if(tab>=0){ LinearLayout bar=Ui.row(root); bar.setBackgroundColor(0xFF11183A); String[] n={"الارم","آوازیں","ٹون","تصویریں"}; int[] ic={R.drawable.i_alarm,R.drawable.i_mic,R.drawable.i_music,R.drawable.i_image}; Runnable[] r={this::home,()->voices(false),()->tones(false),()->photos(false)};
       for(int i=0;i<4;i++){ int k=i, col=i==tab?Ui.DAWN:Ui.DIM; LinearLayout b=new LinearLayout(this); b.setOrientation(1); b.setGravity(Gravity.CENTER); b.setBackground(Ui.press(this,0,0,16)); b.setSelected(i==tab); b.setContentDescription(n[i]); b.setOnClickListener(v->go(r[k])); bar.addView(b,new LinearLayout.LayoutParams(0,Ui.dp(this,70),1));
         ImageView v=Ui.pic(b,ic[i],col,24); int q=Ui.dp(this,3); v.setPadding(Ui.dp(this,16),q,Ui.dp(this,16),q); v.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this,56),Ui.dp(this,30))); if(i==tab) v.setBackground(Ui.shape(this,0x33FFC271,0,15)); TextView t=Ui.text(b,n[i],12,col); t.setGravity(Gravity.CENTER); t.setLayoutParams(new LinearLayout.LayoutParams(-1,-2)); } }
-    setContentView(root); return l;
+    if(tab!=0){ setContentView(root); return l; }
+    FrameLayout all=new FrameLayout(this); all.addView(root,new FrameLayout.LayoutParams(-1,-1)); Rail.on(all,()->Hub.send(this,SHARE),()->Hub.open(this,"apps",ver()),()->Hub.open(this,"help",ver())); setContentView(all); return l;
   }
   /* the one gold button of a page, with at most one quieter neighbour */
   LinearLayout foot(){ int p=Ui.dp(this,14); foot.setPadding(p,p/2,p,p*2/3); return foot; }
@@ -84,8 +86,9 @@ public class Main extends Activity {
   void perms(){
     LinearLayout l=page("اجازتیں",-1,this::home); Ui.text(l,"الارم ہر حال میں بجے، اس کے لیے یہ سب ضروری ہیں",16,Ui.DIM); miss=0; pcard=Ui.card(l,false); checkAll();
     if(Build.MANUFACTURER.toLowerCase(Locale.US).matches(".*(xiaomi|redmi|poco|oppo|realme|oneplus|vivo|huawei|honor|infinix|tecno|itel|transsion).*")) Ui.line(Ui.card(l,false),R.drawable.i_rise,"Auto-start بھی خود آن کریں","ورنہ یہ فون ایپ کو روک سکتا ہے",Ui.DAWN,this::autostart);
-    String v=""; try{ v=getPackageManager().getPackageInfo(getPackageName(),0).versionName; }catch(Exception e){} TextView t=Ui.text(l,v,14,Ui.DIM); t.setTypeface(android.graphics.Typeface.DEFAULT); t.setGravity(Gravity.CENTER);
+    TextView t=Ui.text(l,ver(),14,Ui.DIM); t.setTypeface(android.graphics.Typeface.DEFAULT); t.setGravity(Gravity.CENTER);
   }
+  String ver(){ try{ return getPackageManager().getPackageInfo(getPackageName(),0).versionName; }catch(Exception e){ return ""; } }
   void checkAll(){
     Intent app=new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,me()); NotificationManager nm=getSystemService(NotificationManager.class);
     if(Build.VERSION.SDK_INT>=31) perm(R.drawable.i_alarm,"عین وقت پر الارم",getSystemService(AlarmManager.class).canScheduleExactAlarms(),new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,me()));
