@@ -44,7 +44,7 @@ public class Svc extends Service {
     wl.acquire(600000);
     if(mp!=null){ mp.release(); mp=null; } quiet=soft=false; freeUntil=0;
     JSONObject o=Store.get(this,"l",id); since=System.currentTimeMillis(); rise=o!=null && o.optBoolean("rise"); int snd=o==null?0:o.optInt("snd"); File own=Store.file(this,"snd",snd), old=Store.file(this,"sound",id); gain=Store.loud(this,snd);
-    if(snd>0){ if(own.exists()) mp=play(Uri.fromFile(own)); if(mp==null) gain=1; }
+    if(snd>0){ if(own.exists()) mp=play(Uri.fromFile(own),snd); if(mp==null) gain=1; }
     if(mp==null && snd==0 && old.exists()) mp=play(Uri.fromFile(old)); /* alarms made in version 2 */
     if(mp==null && snd!=-1) mp=play(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM));
     /* the phone's own tones can be unreadable after a restart until it is unlocked; this one never is */
@@ -58,7 +58,9 @@ public class Svc extends Service {
       int x=(int)(v*30000); b[2*i]=(byte)x; b[2*i+1]=(byte)(x>>8); }
     Store.wav(f,b); return f;
   }
-  MediaPlayer play(Uri u){ if(u==null) return null; MediaPlayer m=new MediaPlayer(); try{ m.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()); m.setDataSource(this,u); m.setLooping(true); m.prepare(); m.setVolume(vol(false),vol(false)); m.start(); return m; }catch(Exception e){ m.release(); return null; } }
+  MediaPlayer play(Uri u){ return play(u,0); }
+  /* id: the person's own tone, which may be only a part of its file */
+  MediaPlayer play(Uri u,int id){ if(u==null) return null; MediaPlayer m=new MediaPlayer(); try{ m.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()); m.setDataSource(this,u); m.setLooping(true); m.prepare(); m.setVolume(vol(false),vol(false)); if(id>0) Clip.keep(this,m,id); m.start(); return m; }catch(Exception e){ m.release(); return null; } }
   public void onDestroy(){ h.removeCallbacks(keep); buzz(false); if(mp!=null){ mp.release(); mp=null; } if(wl!=null && wl.isHeld()) wl.release(); }
   public IBinder onBind(Intent i){ return null; }
 }

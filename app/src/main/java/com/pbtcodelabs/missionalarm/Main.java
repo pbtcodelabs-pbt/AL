@@ -221,7 +221,7 @@ public class Main extends Activity {
   Integer picked; int playing, streamWas=-1; Runnable unplay;
   void tones(boolean choose){
     if(picked==null) picked=choose?d.optInt("snd"):Store.prefs(this).getInt("snd",0);
-    LinearLayout l=page(choose?"ٹون چنیں":"الارم کی ٹون",choose?-1:2,choose?this::form:this::home); JSONArray a=Store.list(this,"s"); Ui.text(l,"+ سے فون کی کوئی بھی آڈیو یا ویڈیو ڈالیں، پھر ٹون چن کر اوکے دبائیں",13,Ui.DIM); toneRow(l,0); toneRow(l,-1); for(int i=0;i<a.length();i++) toneRow(l,a.optJSONObject(i).optInt("id"));
+    LinearLayout l=page(choose?"ٹون چنیں":"الارم کی ٹون",choose?-1:2,choose?this::form:this::home); JSONArray a=Store.list(this,"s"); Ui.text(l,"+ سے فون کی کوئی بھی آڈیو یا ویڈیو ڈالیں، پھر ٹون چن کر اوکے دبائیں",13,Ui.DIM); toneRow(l,0,choose); toneRow(l,-1,choose); for(int i=0;i<a.length();i++) toneRow(l,a.optJSONObject(i).optInt("id"),choose);
     if(rec!=null){ Ui.main(foot(),R.drawable.i_stop,"روکیں اور محفوظ کریں",()->{ int id=stopRec(); if(id!=0) picked=id; screen.run(); if(id!=0) rename("s",id); }); return; }
     Ui.main(foot(),R.drawable.i_check,"اوکے",()->{ if(choose){ put("snd",picked); go(this::form); } else whichAlarm(picked); });
     /* video too: what people download from the internet is often an mp4. Several files can be picked at once */
@@ -229,24 +229,54 @@ public class Main extends Activity {
     ImageView m=Ui.icon(foot(),R.drawable.i_mic,"ریکارڈ کریں",Ui.ACC,()->{ if(startRec()) screen.run(); }); m.setLayoutParams(Ui.lp(this,Ui.dp(this,54),Ui.dp(this,54),0,4,0,4,0)); int p=Ui.dp(this,15); m.setPadding(p,p,p,p); m.setBackground(Ui.press(this,Ui.CARD,Ui.LINE,16));
   }
   /* one thin line: play, name, its own volume, and edit / delete for the person's own tones. Tapping the line ticks it */
-  void toneRow(LinearLayout l,int id){
+  void toneRow(LinearLayout l,int id,boolean choose){
     boolean mine=picked==id; LinearLayout k=Ui.card(l,mine), r=Ui.row(k); k.setLayoutParams(Ui.lp(this,-1,-2,0,0,3,0,3)); k.setPadding(Ui.dp(this,4),Ui.dp(this,2),Ui.dp(this,4),Ui.dp(this,2)); k.setSelected(mine); k.setOnClickListener(v->{ picked=id; hush(); screen.run(); });
     ImageView[] b={null}; b[0]=small(r,R.drawable.i_play,"سنیں",Ui.ACC,()->{ if(player!=null && playing==id) hush(); else hearTone(id,b[0]); }); if(player!=null && playing==id) showStop(b[0]);
     if(mine) Ui.pic(r,R.drawable.i_check,Ui.GREEN,18); TextView t=Ui.text(r,tone(id),14,Ui.INK); t.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START); t.setMaxLines(1); t.setEllipsize(TextUtils.TruncateAt.END); t.setLayoutParams(Ui.lp(this,0,-2,1,4,0,4,0));
-    Ui.pic(r,R.drawable.i_vol,Ui.DIM,16); SeekBar s=new SeekBar(this); s.setMax(100); s.setMin(20); s.setProgress(Store.prefs(this).getInt("vol"+id,100)); s.setContentDescription("والیوم"); int p=Ui.dp(this,10); s.setPadding(p,0,p,0); r.addView(s,new LinearLayout.LayoutParams(Ui.dp(this,id>0?92:110),Ui.dp(this,40)));
+    Ui.pic(r,R.drawable.i_vol,Ui.DIM,16); SeekBar s=new SeekBar(this); s.setMax(100); s.setMin(20); s.setProgress(Store.prefs(this).getInt("vol"+id,100)); s.setContentDescription("والیوم"); int p=Ui.dp(this,10); s.setPadding(p,0,p,0); r.addView(s,new LinearLayout.LayoutParams(Ui.dp(this,id>0?72:110),Ui.dp(this,40)));
     s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
       public void onStartTrackingTouch(SeekBar x){ if(player==null || playing!=id) hearTone(id,b[0]); }
       public void onProgressChanged(SeekBar x,int v,boolean me){ if(!me) return; Store.prefs(Main.this).edit().putInt("vol"+id,v).apply(); t.setText("والیوم "+v); if(player!=null && playing==id){ float f=Store.loud(Main.this,id); player.setVolume(f,f); } }
       public void onStopTrackingTouch(SeekBar x){ t.setText(tone(id)); } });
-    if(id>0){ small(r,R.drawable.i_edit,"نام",Ui.ACC,()->rename("s",id)); small(r,R.drawable.i_trash,"حذف",Ui.RED,()->{ if(Store.used(this,"s",id)) say("یہ ٹون ایک الارم میں لگی ہوئی ہے"); else ask("ٹون حذف کریں؟",()->{ hush(); Store.remove(this,"s",id); Store.file(this,"snd",id).delete(); SharedPreferences q=Store.prefs(this); q.edit().remove("vol"+id).commit(); if(q.getInt("snd",0)==id) q.edit().remove("snd").commit(); if(picked==id) picked=0; screen.run(); }); }); }
+    if(id>0){ ImageView[] e={ small(r,R.drawable.i_cut,"حصہ چنیں",Clip.to(this,id)>0?Ui.GREEN:Ui.ACC,()->openCut(id,choose)), small(r,R.drawable.i_edit,"نام",Ui.ACC,()->rename("s",id)), small(r,R.drawable.i_trash,"حذف",Ui.RED,()->{ if(Store.used(this,"s",id)) say("یہ ٹون ایک الارم میں لگی ہوئی ہے"); else ask("ٹون حذف کریں؟",()->{ hush(); Store.remove(this,"s",id); Store.file(this,"snd",id).delete(); SharedPreferences q=Store.prefs(this); q.edit().remove("vol"+id).remove("from"+id).remove("to"+id).commit(); if(q.getInt("snd",0)==id) q.edit().remove("snd").commit(); if(picked==id) picked=0; screen.run(); }); }) }; int w=Ui.dp(this,3.5f); for(ImageView i:e){ i.getLayoutParams().width=Ui.dp(this,35); i.setPadding(w*2,w*3,w*2,w*3); } }
   }
   void showStop(ImageView b){ b.setImageResource(R.drawable.i_stop); b.setContentDescription("روکیں"); unplay=()->{ b.setImageResource(R.drawable.i_play); b.setContentDescription("سنیں"); }; }
   /* exactly as loud as the alarm will be: on the alarm stream at full, times the tone's own volume. The phone's volume is put back afterwards */
-  void hearTone(int id,ImageView b){
+  void hearTone(int id,ImageView b){ if(!loadTone(id)) return; Clip.keep(this,player,id); player.start(); showStop(b); }
+  boolean loadTone(int id){
     hush(); AudioManager a=getSystemService(AudioManager.class); playing=id;
     try{ Uri u=id>0?Uri.fromFile(Store.file(this,"snd",id)):id==-1?Uri.fromFile(Svc.bell(this)):RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM); player=new MediaPlayer(); player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()); player.setDataSource(this,u); player.setLooping(true); player.prepare(); float f=Store.loud(this,id); player.setVolume(f,f);
-      try{ streamWas=a.getStreamVolume(AudioManager.STREAM_ALARM); a.setStreamVolume(AudioManager.STREAM_ALARM,a.getStreamMaxVolume(AudioManager.STREAM_ALARM),0); }catch(Exception e){} player.start(); showStop(b);
-    }catch(Exception e){ hush(); say("یہ آواز نہیں چل سکی"); } }
+      try{ streamWas=a.getStreamVolume(AudioManager.STREAM_ALARM); a.setStreamVolume(AudioManager.STREAM_ALARM,a.getStreamMaxVolume(AudioManager.STREAM_ALARM),0); }catch(Exception e){} return true;
+    }catch(Exception e){ hush(); say("یہ آواز نہیں چل سکی"); return false; } }
+
+  /* ---------- only a part of a tone ---------- */
+  void toTones(boolean choose,Integer tick){ quietAll(); shown=null; picked=tick; screen=()->tones(choose); screen.run(); }
+  void openCut(int id,boolean choose){ Integer was=picked; int[] v={Clip.from(this,id),Clip.to(this,id)}; go(()->cut(id,choose,was,v)); }
+  /* v: start and end. Play the file, and press "from here" and "up to here" at the right moments; the handles and +1 / -1 second do the same by hand */
+  void cut(int id,boolean choose,Integer was,int[] v){
+    LinearLayout l=page("آواز کا حصہ چنیں",-1,()->toTones(choose,was)); if(!loadTone(id)){ ui.post(()->toTones(choose,was)); return; } MediaPlayer m=player; int total=m.getDuration(); if(total<=Cut.LEAST){ say("یہ آواز بہت چھوٹی ہے، پوری بجے گی"); ui.post(()->toTones(choose,was)); return; }
+    if(v[1]<=v[0] || v[1]>total){ v[0]=0; v[1]=total; } TextView n=Ui.text(l,tone(id),16,Ui.INK); n.setGravity(Gravity.CENTER); n.setMaxLines(1); n.setEllipsize(TextUtils.TruncateAt.END);
+    /* a video shows its picture here, only to find the place; the alarm uses its sound */
+    TextureView film=new TextureView(this); film.setVisibility(View.GONE); LinearLayout.LayoutParams q=Ui.lp(this,-2,Ui.dp(this,190),0,0,4,0,4); q.gravity=Gravity.CENTER_HORIZONTAL; l.addView(film,q);
+    film.setSurfaceTextureListener(new TextureView.SurfaceTextureListener(){ public void onSurfaceTextureAvailable(android.graphics.SurfaceTexture t,int w,int h){ if(player==m) m.setSurface(new Surface(t)); } public void onSurfaceTextureSizeChanged(android.graphics.SurfaceTexture t,int w,int h){} public boolean onSurfaceTextureDestroyed(android.graphics.SurfaceTexture t){ if(player==m) m.setSurface(null); return true; } public void onSurfaceTextureUpdated(android.graphics.SurfaceTexture t){} });
+    m.setOnVideoSizeChangedListener((x,w,h)->{ if(w>0 && h>0){ q.width=Math.min(l.getWidth()-l.getPaddingLeft()*2,q.height*w/h); film.setLayoutParams(q); film.setVisibility(View.VISIBLE); } });
+    Cut c=new Cut(this); c.total=total; c.from=v[0]; c.to=v[1]; c.at=v[0]; m.seekTo(v[0],MediaPlayer.SEEK_CLOSEST); l.addView(c,Ui.lp(this,-1,-2,0,0,6,0,4));
+    LinearLayout r=Ui.row(l); r.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); TextView[] t=new TextView[2]; boolean[] part={false}; long[] wait={0};
+    Runnable show=()->{ v[0]=c.from; v[1]=c.to; t[0].setText(Cut.time(c.from)); t[1].setText(Cut.time(c.to)); c.invalidate(); };
+    java.util.function.IntConsumer seek=x->{ m.seekTo(x,MediaPlayer.SEEK_CLOSEST); c.at=x; wait[0]=SystemClock.uptimeMillis()+400; };
+    for(int i=0;i<2;i++){ boolean end=i==1; LinearLayout k=Ui.card(r,false); k.setClickable(false); k.setLayoutParams(Ui.lp(this,0,-2,1,end?4:0,0,end?0:4,0)); int p=Ui.dp(this,8); k.setPadding(p,p,p,p); k.setGravity(Gravity.CENTER_HORIZONTAL);
+      java.util.function.IntConsumer set=x->{ if(end){ if(x<c.from+Cut.LEAST){ say("آخر، شروع سے کم از کم 2 سیکنڈ بعد ہو"); return; } c.to=Math.min(total,x); } else { c.from=Math.max(0,Math.min(x,total-Cut.LEAST)); if(c.to<c.from+Cut.LEAST) c.to=total; } show.run(); };
+      Ui.button(k,0,end?"یہاں تک":"یہاں سے شروع",Ui.PILL,Ui.ACC,()->set.accept(m.getCurrentPosition())).setLayoutParams(Ui.lp(this,-1,Ui.dp(this,44),0,0,0,0,4));
+      LinearLayout g=Ui.row(k); small(g,R.drawable.i_minus,end?"آخر ایک سیکنڈ پہلے":"شروع ایک سیکنڈ پہلے",Ui.ACC,()->{ set.accept((end?c.to:c.from)-1000); seek.accept(end?Math.max(c.from,c.to-2000):c.from); }); t[i]=Ui.text(g,"",16,Ui.INK); t[i].setTypeface(android.graphics.Typeface.DEFAULT_BOLD); t[i].setTextSize(17); t[i].setPadding(0,0,0,0); t[i].setGravity(Gravity.CENTER); t[i].setLayoutParams(new LinearLayout.LayoutParams(0,-2,1)); small(g,R.drawable.i_plus,end?"آخر ایک سیکنڈ بعد":"شروع ایک سیکنڈ بعد",Ui.ACC,()->{ set.accept((end?c.to:c.from)+1000); seek.accept(end?Math.max(c.from,c.to-2000):c.from); }); }
+    Ui.text(l,"چلائیں، پسند کی جگہ آئے تو «یہاں سے شروع»، ختم ہو تو «یہاں تک» دبائیں",13,Ui.DIM).setGravity(Gravity.CENTER);
+    c.seek=seek; c.changed=show; show.run();
+    ImageView go=Ui.icon(foot(),R.drawable.i_play,"چلائیں",Ui.ACC,()->{}); go.setLayoutParams(Ui.lp(this,Ui.dp(this,54),Ui.dp(this,54),0,4,0,4,0)); int p=Ui.dp(this,15); go.setPadding(p,p,p,p); go.setBackground(Ui.press(this,Ui.CARD,Ui.LINE,16));
+    Runnable face=()->{ boolean on=m.isPlaying(); go.setImageResource(on?R.drawable.i_pause:R.drawable.i_play); go.setContentDescription(on?"ٹھہریں":"چلائیں"); };
+    go.setOnClickListener(x->{ part[0]=false; if(m.isPlaying()) m.pause(); else m.start(); face.run(); });
+    Ui.side(foot(),0,"چنا ہوا حصہ سنیں",()->{ part[0]=true; seek.accept(c.from); m.start(); face.run(); });
+    Ui.main(foot(),R.drawable.i_check,"محفوظ کریں",()->{ boolean all=c.from<300 && c.to>total-300; Clip.save(this,id,all?0:c.from,all?0:c.to); toTones(choose,id); });
+    ui.post(new Runnable(){ public void run(){ if(player!=m) return; if(!c.moving && SystemClock.uptimeMillis()>wait[0]){ c.at=m.getCurrentPosition(); if(part[0] && m.isPlaying() && (c.at>=Math.min(c.to,total-150) || c.at<c.from-400)) seek.accept(c.from); c.invalidate(); } ui.postDelayed(this,60); } });
+  }
   /* OK on the tones tab: one alarm, or all of them and every new one */
   void whichAlarm(int id){
     hush(); JSONArray a=Store.list(this,"l"); if(a.length()==0){ Store.prefs(this).edit().putInt("snd",id).commit(); say("نئے الارم میں یہی ٹون لگے گی"); return; }
@@ -269,7 +299,7 @@ public class Main extends Activity {
     say("ٹون محفوظ ہو رہی ہے"); JSONObject at=d; new Thread(()->{ int ok=0, last=0;
       for(Uri u:us){ int id=Store.newId(this); File f=Store.file(this,"snd",id); String n=fileName(u); boolean good=false; try{ Store.copy(getContentResolver().openInputStream(u),f); good=plays(f); }catch(Exception e){} if(!good){ f.delete(); continue; }
         ok++; last=id; ui.post(()->{ try{ listTone(id,n==null?"ٹون "+(Store.list(this,"s").length()+1):n); }catch(JSONException e){} }); }
-      int k=ok, id=last; ui.post(()->{ say(k==0?"اس فائل میں آواز نہیں ملی، دوسری فائل چنیں":k<us.size()?k+" ٹون محفوظ، باقی فائلوں میں آواز نہیں ملی":k>1?k+" ٹون محفوظ ہو گئیں":"ٹون محفوظ ہو گئی، سن کر اوکے دبائیں"); if(isDestroyed()) return; if(k==0 || rec!=null) return; if(picked!=null) picked=id; /* Android had closed the page meanwhile: the form is open again */ else if(choose && d==at && back!=null) put("snd",id); screen.run(); });
+      int k=ok, id=last; ui.post(()->{ say(k==0?"اس فائل میں آواز نہیں ملی، دوسری فائل چنیں":k<us.size()?k+" ٹون محفوظ، باقی فائلوں میں آواز نہیں ملی":k>1?k+" ٹون محفوظ ہو گئیں":"ٹون محفوظ ہو گئی"); if(isDestroyed()) return; if(k==0 || rec!=null) return; if(picked!=null){ picked=id; if(k==1){ openCut(id,choose); return; } } /* Android had closed the page meanwhile: the form is open again */ else if(choose && d==at && back!=null) put("snd",id); screen.run(); });
     }).start(); }
   String fileName(Uri u){ try(Cursor c=getContentResolver().query(u,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){ if(c!=null && c.moveToFirst() && c.getString(0)!=null){ String n=c.getString(0).replaceAll("\\.[A-Za-z0-9]{2,4}$","").trim(); return n.isEmpty()?null:n.length()>40?n.substring(0,40):n; } }catch(Exception e){} return null; }
   /* opens it exactly as the alarm will; a video without sound is refused */
