@@ -13,5 +13,13 @@ r=sp.run(['adb','install','-g','public.apk'],capture_output=True,text=True); say
 say(sh(f'dumpsys package {P} | grep -E "versionCode|versionName"'),'debuggable' if 'DEBUGGABLE' in sh(f'dumpsys package {P} | grep -i flags') else 'not debuggable')
 sh('settings put global hide_error_dialogs 1'); time.sleep(20); sh(f'am start -n {P}/.Main'); time.sleep(5); shot('1_open')
 tap('نیا الارم'); shot('2_form'); tap('الارم محفوظ کریں'); shot('3_saved')
-tap('HELP'); time.sleep(40); shot('4_help'); sh('input keyevent 4'); time.sleep(3); tap('Other Apps'); time.sleep(10); shot('5_apps')
-say('alarm set:','missionalarm' in sh('dumpsys alarm'),'| crash:',sp.run(['adb','logcat','-d','-s','AndroidRuntime:E'],capture_output=True,text=True).stdout[-1500:])
+def top(): return (re.findall(r'topResumedActivity=.*?/(\S+)',sh('dumpsys activity activities')) or ['?'])[0]
+def pid(): return sh(f'pidof {P}').strip()
+sp.run(['adb','logcat','-c'])
+for n in ('HELP','Other Apps'):
+  sh(f'am start -n {P}/.Main'); time.sleep(3); say(n,'before',top(),pid()); tap(n)
+  for w in (6,14,20): time.sleep(w); say(n,'+',w,top(),pid()); shot(f'{"4_help" if n=="HELP" else "5_apps"}_{w}')
+  sh('input keyevent 4'); time.sleep(3); say(n,'back ->',top(),pid())
+say('alarm set:','missionalarm' in sh('dumpsys alarm'))
+L=sp.run(['adb','logcat','-d'],capture_output=True,text=True,errors='replace').stdout.split('\n')
+say('\n'.join([x[:260] for x in L if re.search(r'missionalarm.*(died|kill|crash|force|finish)|Killing|Force stopping|FATAL|F DEBUG|AndroidRuntime.*(Exception|Error|at )|chromium.*(ERROR|CONSOLE)|WebViewUpdate|RenderProcessGone',x)][-90:]))
