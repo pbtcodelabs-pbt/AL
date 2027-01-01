@@ -29,7 +29,7 @@ public class Svc extends Service {
   Notification note(boolean loud){
     String c=loud?"ring3":"ring4"; NotificationChannel ch=new NotificationChannel(c,loud?"الارم":"الارم بج رہا ہے",loud?NotificationManager.IMPORTANCE_HIGH:NotificationManager.IMPORTANCE_LOW); ch.setSound(null,null); ch.enableVibration(false); ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
     getSystemService(NotificationManager.class).createNotificationChannel(ch); PendingIntent p=PendingIntent.getActivity(this,1,new Intent(this,Ring.class),PendingIntent.FLAG_IMMUTABLE);
-    Notification.Builder b=new Notification.Builder(this,c).setSmallIcon(R.drawable.icon_note).setColor(Ui.DAWN).setContentTitle("مشن الارم").setContentText("بند کرنے کے لیے مشن مکمل کریں").setCategory(Notification.CATEGORY_ALARM).setOngoing(true).setContentIntent(p);
+    Notification.Builder b=new Notification.Builder(this,c).setSmallIcon(R.drawable.icon_note).setColor(Ui.ACC).setContentTitle("مشن الارم").setContentText("بند کرنے کے لیے مشن مکمل کریں").setCategory(Notification.CATEGORY_ALARM).setOngoing(true).setContentIntent(p);
     if(loud) b.setFullScreenIntent(p,true); return b.build(); }
   public int onStartCommand(Intent i,int f,int s){
     int id=i!=null?i.getIntExtra("id",0):Store.ringing(this);
