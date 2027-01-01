@@ -1,6 +1,7 @@
-name: Test AL001
-on: { push: { branches: [al001-test] } }
-permissions: { contents: write }
+# AL: ہر push پر کوڈ بن کر دیکھا جاتا ہے۔ گاہک والی APK یہاں نہیں بنتی: پکی چابی APP-BUILDER (build-al.yml) میں ہے
+name: Build check
+on: { push: { paths-ignore: ['**.zip', '**.md'] }, workflow_dispatch: {} }
+permissions: { contents: read }
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -10,13 +11,4 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.7" }
-      - run: gradle assembleDebug
-      - run: gh release download -R ${{ github.repository }} -p "*.apk" -D old
-        env: { GH_TOKEN: "${{ github.token }}" }
-      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_6, emulator-options: "-no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim -camera-back emulated", script: python3 test/shots.py }
-      - run: cp app/build/outputs/apk/debug/app-debug.apk out/AL001.apk
-        if: always()
-      - run: cd out && git init -q -b al001-out && git add -A && git -c user.name=bot -c user.email=bot@localhost commit -qm out && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" al001-out
-        if: always()
+      - run: gradle assembleDebug --no-daemon

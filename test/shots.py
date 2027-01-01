@@ -24,8 +24,7 @@ def seed(alarms,extra=''):
 def start():
   sh(f'am start -n {P}/.Main'); time.sleep(4)
   if 'isn' in sh('dumpsys window | grep -i mCurrentFocus') or 'Not Responding' in sh('dumpsys window | grep mCurrentFocus'): tap('Wait')
-import glob; o=glob.glob('old/*.apk'); say('old install',sp.run(['adb','install',o[0]],capture_output=True,text=True).stdout,sh(f'dumpsys package {P} | grep versionCode'))
-u=sp.run(['adb','install','-r','-g','app/build/outputs/apk/debug/app-debug.apk'],capture_output=True,text=True); say('upgrade',u.stdout,u.stderr[-300:],sh(f'dumpsys package {P} | grep -E "versionCode|versionName"')); sh('settings put system screen_off_timeout 1800000')
+u=sp.run(['adb','install','-r','-g','app/build/outputs/apk/debug/app-debug.apk'],capture_output=True,text=True); say('install',u.stdout,u.stderr[-300:],sh(f'dumpsys package {P} | grep -E "versionCode|versionName"')); sh('settings put system screen_off_timeout 1800000')
 sh('locksettings set-disabled true'); sh('settings put global hide_error_dialogs 1'); sh('settings put secure immersive_mode_confirmations confirmed'); time.sleep(25); [sh('input keyevent 4') for _ in range(2)]; start(); shot('01_empty')
 for c in [f'appops set {P} SYSTEM_ALERT_WINDOW allow',f'appops set {P} USE_FULL_SCREEN_INTENT allow',f'dumpsys deviceidle whitelist +{P}']: sh(c)
 now=datetime.datetime.fromisoformat(sh('date +%Y-%m-%dT%H:%M:%S').strip()); say('device',now)
