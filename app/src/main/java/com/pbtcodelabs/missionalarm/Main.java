@@ -231,7 +231,7 @@ public class Main extends Activity {
   /* one thin line: play, name, its own volume, and edit / delete for the person's own tones. Tapping the line ticks it */
   void toneRow(LinearLayout l,int id){
     boolean mine=picked==id; LinearLayout k=Ui.card(l,mine), r=Ui.row(k); k.setLayoutParams(Ui.lp(this,-1,-2,0,0,3,0,3)); k.setPadding(Ui.dp(this,4),Ui.dp(this,2),Ui.dp(this,4),Ui.dp(this,2)); k.setSelected(mine); k.setOnClickListener(v->{ picked=id; hush(); screen.run(); });
-    ImageView[] b={null}; b[0]=small(r,R.drawable.i_play,"سنیں",Ui.ACC,()->{ if(player!=null && playing==id) hush(); else hearTone(id,b[0]); });
+    ImageView[] b={null}; b[0]=small(r,R.drawable.i_play,"سنیں",Ui.ACC,()->{ if(player!=null && playing==id) hush(); else hearTone(id,b[0]); }); if(player!=null && playing==id) showStop(b[0]);
     if(mine) Ui.pic(r,R.drawable.i_check,Ui.GREEN,18); TextView t=Ui.text(r,tone(id),14,Ui.INK); t.setMaxLines(1); t.setEllipsize(TextUtils.TruncateAt.END); t.setLayoutParams(Ui.lp(this,0,-2,1,4,0,4,0));
     Ui.pic(r,R.drawable.i_vol,Ui.DIM,16); SeekBar s=new SeekBar(this); s.setMax(100); s.setMin(20); s.setProgress(Store.prefs(this).getInt("vol"+id,100)); s.setContentDescription("والیوم"); int p=Ui.dp(this,10); s.setPadding(p,0,p,0); r.addView(s,new LinearLayout.LayoutParams(Ui.dp(this,id>0?92:130),Ui.dp(this,40)));
     s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
@@ -240,11 +240,12 @@ public class Main extends Activity {
       public void onStopTrackingTouch(SeekBar x){ t.setText(tone(id)); } });
     if(id>0){ small(r,R.drawable.i_edit,"نام",Ui.ACC,()->rename("s",id)); small(r,R.drawable.i_trash,"حذف",Ui.RED,()->{ if(Store.used(this,"s",id)) say("یہ ٹون ایک الارم میں لگی ہوئی ہے"); else ask("ٹون حذف کریں؟",()->{ hush(); Store.remove(this,"s",id); Store.file(this,"snd",id).delete(); SharedPreferences q=Store.prefs(this); q.edit().remove("vol"+id).commit(); if(q.getInt("snd",0)==id) q.edit().remove("snd").commit(); if(picked==id) picked=0; screen.run(); }); }); }
   }
+  void showStop(ImageView b){ b.setImageResource(R.drawable.i_stop); b.setContentDescription("روکیں"); unplay=()->{ b.setImageResource(R.drawable.i_play); b.setContentDescription("سنیں"); }; }
   /* exactly as loud as the alarm will be: on the alarm stream at full, times the tone's own volume. The phone's volume is put back afterwards */
   void hearTone(int id,ImageView b){
     hush(); AudioManager a=getSystemService(AudioManager.class); playing=id;
     try{ Uri u=id>0?Uri.fromFile(Store.file(this,"snd",id)):id==-1?Uri.fromFile(Svc.bell(this)):RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM); player=new MediaPlayer(); player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()); player.setDataSource(this,u); player.setLooping(true); player.prepare(); float f=Store.loud(this,id); player.setVolume(f,f);
-      try{ streamWas=a.getStreamVolume(AudioManager.STREAM_ALARM); a.setStreamVolume(AudioManager.STREAM_ALARM,a.getStreamMaxVolume(AudioManager.STREAM_ALARM),0); }catch(Exception e){} player.start(); b.setImageResource(R.drawable.i_stop); b.setContentDescription("روکیں"); unplay=()->{ b.setImageResource(R.drawable.i_play); b.setContentDescription("سنیں"); };
+      try{ streamWas=a.getStreamVolume(AudioManager.STREAM_ALARM); a.setStreamVolume(AudioManager.STREAM_ALARM,a.getStreamMaxVolume(AudioManager.STREAM_ALARM),0); }catch(Exception e){} player.start(); showStop(b);
     }catch(Exception e){ hush(); say("یہ آواز نہیں چل سکی"); } }
   /* OK on the tones tab: one alarm, or all of them and every new one */
   void whichAlarm(int id){
