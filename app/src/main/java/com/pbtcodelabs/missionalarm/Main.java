@@ -51,7 +51,7 @@ public class Main extends Activity {
   }
   /* the one gold button of a page, with at most one quieter neighbour */
   LinearLayout foot(){ int p=Ui.dp(this,14); foot.setPadding(p,p/2,p,p*2/3); return foot; }
-  void empty(LinearLayout l,int icon,String s){ ImageView v=Ui.pic(l,icon,Ui.ACC,72); LinearLayout.LayoutParams q=Ui.lp(this,Ui.dp(this,72),Ui.dp(this,72),0,0,48,0,12); q.gravity=Gravity.CENTER_HORIZONTAL; v.setLayoutParams(q); int p=Ui.dp(this,18); v.setPadding(p,p,p,p); v.setBackground(Ui.shape(this,Ui.TINT,0,36)); Ui.text(l,s,17,Ui.DIM).setGravity(Gravity.CENTER); }
+  void empty(LinearLayout l,int icon,String s){ ImageView v=Ui.pic(l,icon,Ui.ACC,72); LinearLayout.LayoutParams q=Ui.lp(this,Ui.dp(this,72),Ui.dp(this,72),0,0,28,0,12); q.gravity=Gravity.CENTER_HORIZONTAL; v.setLayoutParams(q); int p=Ui.dp(this,18); v.setPadding(p,p,p,p); v.setBackground(Ui.shape(this,Ui.TINT,0,36)); Ui.text(l,s,17,Ui.DIM).setGravity(Gravity.CENTER); }
 
   /* ---------- alarms ---------- */
   static String left(long when){ long m=Math.max(1,(when-System.currentTimeMillis()+59999)/60000), day=m/1440, h=m%1440/60; m%=60; String s=day>0?day+" دن ":""; if(h>0) s+=h+" گھنٹے "; if(day==0 && (m>0 || h==0)) s+=m+" منٹ "; return s.trim(); }
@@ -63,25 +63,28 @@ public class Main extends Activity {
     if(a.length()==0) empty(l,R.drawable.i_alarm,"ابھی کوئی الارم نہیں\nپہلا الارم لگائیں");
     List<JSONObject> all=new ArrayList<>(); for(int i=0;i<a.length();i++) all.add(a.optJSONObject(i)); all.sort((x,y)->x.optInt("h")*60+x.optInt("m")-y.optInt("h")*60-y.optInt("m"));
     for(JSONObject o:all) alarmCard(l,o);
+    /* the free space below the alarms: the moving cards of our other apps, at the foot of the page */
+    scroll.setFillViewport(true); l.setClipToPadding(false); l.addView(new View(this),new LinearLayout.LayoutParams(-1,0,1)); l.addView(new Cards(this),Ui.lp(this,-1,-2,0,0,12,0,-10));
     Ui.main(foot(),R.drawable.i_plus,"نیا الارم",()->{ Calendar c=Calendar.getInstance(); d=new JSONObject(); put("h",c.get(Calendar.HOUR_OF_DAY)); put("m",c.get(Calendar.MINUTE)); put("times",10); put("kind","t"); put("say",SAY[0]); put("rise",true); go(this::form); });
   }
-  /* one slim card: bold time, mission, edit, delete, on/off; below it one line of text. The right padding keeps the time clear of the edge buttons (Rail) */
+  /* one slim card: bold time with one line of text under it, then mission, edit, delete, on/off. The right padding keeps the time clear of the edge buttons (Rail) */
   void alarmCard(LinearLayout l,JSONObject o){
-    int id=o.optInt("id"), kd=Arrays.asList(KIND).indexOf(Store.kind(o)); boolean on=Store.on(o); LinearLayout k=Ui.card(l,false), r=Ui.row(k); k.setLayoutParams(Ui.lp(this,-1,-2,0,0,4,0,4)); k.setPaddingRelative(Ui.dp(this,28),Ui.dp(this,4),Ui.dp(this,8),Ui.dp(this,8)); k.setOnClickListener(v->edit(o,false));
-    TextView t=Ui.text(r,Ui.clock(o.optInt("h"),o.optInt("m")),26,Ui.INK); Ui.clockFont(t,26); t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); t.setMaxLines(1); t.setTextDirection(View.TEXT_DIRECTION_LTR); t.setGravity(Gravity.RIGHT); t.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+    int id=o.optInt("id"), kd=Arrays.asList(KIND).indexOf(Store.kind(o)); boolean on=Store.on(o); LinearLayout k=Ui.card(l,false), r=Ui.row(k), w=new LinearLayout(this); k.setLayoutParams(Ui.lp(this,-1,-2,0,0,3,0,3)); k.setPaddingRelative(Ui.dp(this,26),Ui.dp(this,3),Ui.dp(this,6),Ui.dp(this,5)); k.setOnClickListener(v->edit(o,false)); w.setOrientation(1); r.addView(w,new LinearLayout.LayoutParams(0,-2,1));
+    TextView t=Ui.text(w,Ui.clock(o.optInt("h"),o.optInt("m")),23,Ui.INK); Ui.clockFont(t,23); t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); t.setMaxLines(1); t.setTextDirection(View.TEXT_DIRECTION_LTR); t.setGravity(Gravity.RIGHT); t.setLayoutParams(new LinearLayout.LayoutParams(-1,-2));
     SpannableString z=new SpannableString(t.getText()); z.setSpan(new android.text.style.RelativeSizeSpan(.5f),z.length()-2,z.length(),0); t.setText(z);
+    String nm=o.optString("name"); TextView a=Ui.text(w,(nm.isEmpty()?"":nm+"، ")+days(o)+"، "+what(o),12,Ui.DIM); a.setMaxLines(1); a.setEllipsize(TextUtils.TruncateAt.END); a.setPadding(0,a.getPaddingTop()/2,0,0); a.setLayoutParams(new LinearLayout.LayoutParams(-1,-2)); if(!on){ t.setAlpha(.45f); a.setAlpha(.6f); }
     small(r,KICON[Math.max(0,kd)],"مشن بدلیں",Ui.ACC,()->edit(o,true)); small(r,R.drawable.i_edit,"بدلیں",Ui.ACC,()->edit(o,false));
     small(r,R.drawable.i_trash,"حذف",Ui.RED,()->ask("یہ الارم حذف کریں؟",()->{ Store.cancel(this,id); Store.remove(this,"l",id); Store.file(this,"sound",id).delete(); home(); }));
     Ui.flip(r,on,"الارم آن یا آف",x->{ try{ o.put("on",x); }catch(JSONException e){} Store.put(this,"l",o); plan(o); home(); });
-    String nm=o.optString("name"); TextView a=Ui.text(k,(nm.isEmpty()?"":nm+"، ")+days(o)+"، "+what(o),14,Ui.DIM); a.setMaxLines(1); a.setEllipsize(TextUtils.TruncateAt.END); a.setLayoutParams(new LinearLayout.LayoutParams(-1,-2)); if(!on){ t.setAlpha(.45f); a.setAlpha(.6f); }
   }
-  void small(LinearLayout r,int icon,String what,int color,Runnable f){ ImageView v=Ui.icon(r,icon,what,color,f); int p=Ui.dp(this,12); v.setBackground(new android.graphics.drawable.InsetDrawable(Ui.press(this,Ui.SOFT,0,20),Ui.dp(this,3))); v.setPadding(p,p,p,p); /* after the background, which sets its own */ }
+  void small(LinearLayout r,int icon,String what,int color,Runnable f){ ImageView v=Ui.icon(r,icon,what,color,f); int p=Ui.dp(this,10); v.setBackground(new android.graphics.drawable.InsetDrawable(Ui.press(this,Ui.SOFT,0,20),Ui.dp(this,3))); v.setPadding(p,p,p,p); v.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this,40),Ui.dp(this,40))); /* after the background, which sets its own */ }
   boolean toMission; /* opened from the mission button: the page starts at the mission */
   void edit(JSONObject o,boolean mission){ try{ d=new JSONObject(o.toString()); }catch(JSONException e){ return; } put("kind",Store.kind(o)); if(o.optInt("times")==0) put("times",10); if(o.optString("say").isEmpty()) put("say",SAY[0]); toMission=mission; go(this::form); }
   boolean plan(JSONObject o){ boolean ok=Store.schedule(this,o); if(!ok) say("فون نے الارم کی اجازت نہیں دی، اوپر ڈھال کے نشان سے اجازتیں دیکھیں"); return ok; }
   static String days(JSONObject o){ int r=o.optInt("rep"), m=o.optInt("days")&127; if(r==Store.ONCE) return "صرف ایک بار"; if(r!=Store.DAYS || m==127 || m==0) return "روزانہ"; int from=-1, to=-1, n=0; for(int i=0;i<7;i++) if((m>>DAY[i]&1)==1){ if(from<0) from=i; to=i; n++; } if(n>2 && to-from==n-1) return DAYS[from]+" تا "+DAYS[to];
     StringBuilder s=new StringBuilder(); for(int i=0;i<7;i++) if((m>>DAY[i]&1)==1) s.append(s.length()>0?"، ":"").append(DAYS[i]); return s.toString(); }
-  String what(JSONObject o){ int n=o.optInt("times"); String kd=Store.kind(o); if(kd.equals("t")) return "تسبیح: "+o.optString("say")+" "+n+" بار"; if(kd.equals("q")) return "حساب کے "+n+" سوال"; if(kd.equals("p")){ JSONArray p=o.optJSONArray("photos"); return (p==null?0:p.length())+" تصویروں کا مشن"; } JSONObject v=Store.get(this,"v",o.optInt("voice")); return "آواز: "+(v==null?"":v.optString("name"))+" "+n+" بار"; }
+  /* the icon beside it already says which mission */
+  String what(JSONObject o){ int n=o.optInt("times"); String kd=Store.kind(o); if(kd.equals("t")) return o.optString("say")+" "+n; if(kd.equals("q")) return n+" سوال"; if(kd.equals("p")){ JSONArray p=o.optJSONArray("photos"); return (p==null?0:p.length())+" تصویریں"; } JSONObject v=Store.get(this,"v",o.optInt("voice")); return (v==null?"آواز":v.optString("name"))+" "+n; }
   String tone(int id){ if(id==-1) return "تیز گھنٹی"; JSONObject s=id>0?Store.get(this,"s",id):null; return s==null?"فون کی ڈیفالٹ ٹون":s.optString("name"); }
 
   /* ---------- permissions ---------- */
