@@ -33,13 +33,14 @@ A=[dict(id=1,h=5,m=15,on=True,times=33,kind='t',say='سبحان اللہ',name='
  dict(id=3,h=12,m=45,on=False,times=3,kind='q',rep=0,name='قیلولہ'),
  dict(id=4,h=(now.hour-1)%24,m=0,on=True,times=5,kind='q',rep=2),
  dict(id=5,h=6,m=5,on=True,times=5,kind='q',rep=1,days=1<<((now.isoweekday())%7))]
-seed(A); start(); shot('02_home')
+seed(A); start(); tap('ٹھیک ہے'); shot('02_home')
 p=prefs()
 for a in A:
   got=re.search(rf'name="next{a["id"]}" value="(\d+)"',p); t=now.replace(hour=a['h'],minute=a['m'],second=0); mask=a.get('days',127) if a.get('rep')==1 else 127
   while t<=now or not mask>>(t.isoweekday()%7)&1: t+=datetime.timedelta(days=1)
   tz=sh('date +%z').strip(); g=datetime.datetime.utcfromtimestamp(int(got[1])/1000) if got else None
   say('next',a['id'],'want',t if a['on'] else None,'got',g,'tz',tz,'OK' if (g==t if a['on'] else g is None) else 'BAD')
+if 'upd' in os.environ.get('GITHUB_REF_NAME',''): exec(open('test/upd.py').read()); say(sp.run(['adb','logcat','-d','-s','AndroidRuntime:E'],capture_output=True,text=True).stdout[-3000:]); raise SystemExit # برانچ al-test/upd…: صرف اپڈیٹ
 if 'form' in os.environ.get('GITHUB_REF_NAME',''): seed(A); start(); exec(open('test/form.py').read()); [(tap(t),shot(n)) for t,n in [('آوازیں','11_voices'),('ٹون','12_tones')]]; sh('wm size 720x1280; wm density 320; settings put system font_scale 1.15'); time.sleep(3); start(); tap('نیا الارم'); shot('41_small_form'); tap('خاص دن'); shot('42_small_form2'); say(sp.run(['adb','logcat','-d','-s','AndroidRuntime:E'],capture_output=True,text=True).stdout[-3000:]); raise SystemExit # برانچ al-test/form…: صرف فارم
 if 'tone' in os.environ.get('GITHUB_REF_NAME',''): exec(open('test/tone.py').read()); say(sp.run(['adb','logcat','-d','-s','AndroidRuntime:E'],capture_output=True,text=True).stdout[-3000:]); raise SystemExit # برانچ al-test/tone…: صرف ٹون کی جانچ
 # ہوم کے تین بٹن: شیئر، Other Apps، HELP (انٹرنیٹ چاہیے)
@@ -82,4 +83,5 @@ seed(one,'<int name="ringing" value="9" /><long name="check" value="%d" />'%(int
 # small phone, large text
 sh('wm size 720x1280; wm density 320; settings put system font_scale 1.15'); time.sleep(3); seed(A); start(); shot('40_small_home'); tap('نیا الارم'); shot('41_small_form'); tap('خاص دن'); shot('42_small_form2'); sh('input keyevent 4'); time.sleep(1); tap('ٹون'); shot('43_small_tones')
 seed(one,'<int name="ringing" value="9" />'); start(); time.sleep(1); shot('44_small_ring')
+sh('wm size reset; wm density reset; settings put system font_scale 1.0'); time.sleep(3); exec(open('test/upd.py').read())
 say(sp.run(['adb','logcat','-d','-s','AndroidRuntime:E'],capture_output=True,text=True).stdout[-4000:])

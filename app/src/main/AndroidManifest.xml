@@ -1,5 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-  <uses-permission android:name="android.permission.INTERNET"/> <!-- صرف Other Apps اور HELP -->
+  <uses-permission android:name="android.permission.INTERNET"/> <!-- صرف Other Apps، HELP اور اپڈیٹ -->
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/> <!-- ایپ خود کو اپڈیٹ کرے (Upd)؛ Google Play والی بلڈ میں یہ دونوں نہیں -->
+  <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
   <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
   <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
@@ -26,6 +29,7 @@
     <!-- الگ process: WebView کو Google Play Services کے ساتھ اینڈرائیڈ بند کر دے تو بجتا الارم (Svc / Ring) بند نہ ہو -->
     <activity android:name=".Hub" android:process=":web" android:theme="@style/Hub" android:windowSoftInputMode="adjustResize" android:screenOrientation="behind" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode"/>
     <service android:name=".Svc" android:directBootAware="true" android:foregroundServiceType="mediaPlayback"/>
+    <receiver android:name=".Upd" android:exported="false"/>
     <receiver android:name=".Rx" android:directBootAware="true" android:exported="true">
       <intent-filter>
         <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED"/>
