@@ -37,7 +37,6 @@ class Ui {
   static TextView chip(ViewGroup to,String s,boolean on,Runnable r){ Context c=to.getContext(); TextView t=new TextView(c); t.setText(s); t.setTypeface(font(c)); t.setTextSize(15*K); t.setGravity(Gravity.CENTER); t.setMaxLines(1); t.setPadding(dp(c,14),0,dp(c,14),0); t.setTextColor(on?WHITE:INK); t.setBackground(on?press(c,ACC,0,16):press(c,CARD,LINE,16)); t.setSelected(on); t.setOnClickListener(v->r.run()); to.addView(t,new LinearLayout.LayoutParams(-2,dp(c,44))); return t; }
   static LinearLayout card(LinearLayout l,boolean marked){ Context c=l.getContext(); LinearLayout k=new LinearLayout(c); k.setOrientation(1); k.setPadding(dp(c,16),dp(c,10),dp(c,16),dp(c,12)); k.setBackground(press(c,CARD,marked?ACC:0xFFD5E2EE,22)); l.addView(k,lp(c,-1,-2,0,0,6,0,6)); return k; }
   static LinearLayout row(LinearLayout l){ LinearLayout r=new LinearLayout(l.getContext()); r.setGravity(Gravity.CENTER_VERTICAL); l.addView(r,new LinearLayout.LayoutParams(-1,-2)); return r; }
-  static void gap(LinearLayout row){ row.addView(new View(row.getContext()),new LinearLayout.LayoutParams(0,1,1)); }
   static LinearLayout line(LinearLayout card,int icon,String title,String value,int color,Runnable r){
     Context c=card.getContext(); if(card.getChildCount()>0){ View d=new View(c); d.setBackgroundColor(0x1F14304B); card.addView(d,new LinearLayout.LayoutParams(-1,Math.max(1,dp(c,.7f)))); }
     LinearLayout k=row(card); k.setMinimumHeight(dp(c,60)); pic(k,icon,color,24); LinearLayout t=new LinearLayout(c); t.setOrientation(1); k.addView(t,lp(c,0,-2,1,12,0,12,0));
