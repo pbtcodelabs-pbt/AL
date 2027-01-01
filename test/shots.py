@@ -40,6 +40,7 @@ for a in A:
   while t<=now or not mask>>(t.isoweekday()%7)&1: t+=datetime.timedelta(days=1)
   tz=sh('date +%z').strip(); g=datetime.datetime.utcfromtimestamp(int(got[1])/1000) if got else None
   say('next',a['id'],'want',t if a['on'] else None,'got',g,'tz',tz,'OK' if (g==t if a['on'] else g is None) else 'BAD')
+if 'tone' in os.environ.get('GITHUB_REF_NAME',''): exec(open('test/tone.py').read()); say(sp.run(['adb','logcat','-d','-s','AndroidRuntime:E'],capture_output=True,text=True).stdout[-3000:]); raise SystemExit # برانچ al-test/tone…: صرف ٹون کی جانچ
 # ہوم کے تین بٹن: شیئر، Other Apps، HELP (انٹرنیٹ چاہیے)
 tap('Share',wait=3); say('share top:',top()); shot('50_share'); sh('input keyevent 4'); time.sleep(1)
 tap('Other Apps',wait=12); say('apps top:',top(),[n[0] for n in nodes() if n[0]][:14]); shot('51_apps'); sh('input keyevent 4'); time.sleep(2); say('back to:',top())
@@ -53,6 +54,8 @@ tap('نیا الارم'); shot('05_form'); tap('خاص دن'); shot('06_form_day
 tap('حساب'); shot('09_form_sums'); tap('الارم محفوظ کریں'); time.sleep(1); shot('10_saved'); say('saved',re.findall(r'"name="l">.*?</string>',prefs()) or html.unescape(prefs())[:1500])
 time.sleep(3)
 for t,n in [('آوازیں','11_voices'),('ٹون','12_tones'),('تصویریں','13_photos')]: tap(t); shot(n)
+exec(open('test/tone.py').read())
+seed(A); start(); tap('تصویریں')
 tap('تصویر کھینچیں',wait=4); shot('14_shoot'); tap('تصویر لیں',wait=3); shot('15_photo_saved'); tap('حذف'); shot('16_dialog'); tap('نہیں')
 tap('آوازیں'); tap('نئی آواز ریکارڈ کریں'); shot('17_newvoice'); sh('input keyevent 4')
 # real alarm through the test button of the one-time alarm, screen off

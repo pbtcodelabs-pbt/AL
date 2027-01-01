@@ -4,7 +4,9 @@ public class Svc extends Service {
   /* quiet: person is speaking. soft: camera is open. freeUntil: emergency dialler may stay in front */
   static boolean quiet, soft, visible; static MediaPlayer mp; static long hidden, freeUntil, since; static boolean rise;
   /* "rise": from very soft to full in one minute */
-  static float vol(boolean low){ return low?.12f:rise?Math.min(1f,.12f+.88f*(System.currentTimeMillis()-since)/60000f):1f; }
+  static float vol(boolean low){ return low?Math.min(.12f,gain):gain*(rise?Math.min(1f,.12f+.88f*(System.currentTimeMillis()-since)/60000f):1f); }
+  /* the chosen tone's own volume; 1 when that tone could not be played and another takes its place */
+  static float gain=1;
   final Handler h=new Handler(Looper.getMainLooper()); PowerManager.WakeLock wl; boolean buzzing;
   final Runnable keep=new Runnable(){ public void run(){
     AudioManager a=getSystemService(AudioManager.class); long now=System.currentTimeMillis();
@@ -41,8 +43,8 @@ public class Svc extends Service {
     if(wl==null){ wl=getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"alarm:ring"); wl.setReferenceCounted(false); }
     wl.acquire(600000);
     if(mp!=null){ mp.release(); mp=null; } quiet=soft=false; freeUntil=0;
-    JSONObject o=Store.get(this,"l",id); since=System.currentTimeMillis(); rise=o!=null && o.optBoolean("rise"); int snd=o==null?0:o.optInt("snd"); File own=Store.file(this,"snd",snd), old=Store.file(this,"sound",id);
-    if(snd>0 && own.exists()) mp=play(Uri.fromFile(own));
+    JSONObject o=Store.get(this,"l",id); since=System.currentTimeMillis(); rise=o!=null && o.optBoolean("rise"); int snd=o==null?0:o.optInt("snd"); File own=Store.file(this,"snd",snd), old=Store.file(this,"sound",id); gain=Store.loud(this,snd);
+    if(snd>0){ if(own.exists()) mp=play(Uri.fromFile(own)); if(mp==null) gain=1; }
     if(mp==null && snd==0 && old.exists()) mp=play(Uri.fromFile(old)); /* alarms made in version 2 */
     if(mp==null && snd!=-1) mp=play(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM));
     /* the phone's own tones can be unreadable after a restart until it is unlocked; this one never is */

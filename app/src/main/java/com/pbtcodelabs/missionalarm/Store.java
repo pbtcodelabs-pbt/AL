@@ -49,6 +49,8 @@ class Store {
     prefs(c).edit().putLong("next"+id,when).commit();
     try{ c.getSystemService(AlarmManager.class).setAlarmClock(new AlarmManager.AlarmClockInfo(when,show),pi(c,id)); return true; }catch(SecurityException e){ return false; }
   }
+  /* each tone's own volume, 20 to 100; squared, because ears hear that as even steps */
+  static float loud(Context c,int snd){ float p=Math.max(20,Math.min(100,prefs(c).getInt("vol"+snd,100)))/100f; return p*p; }
   static File file(Context c,String kind,int id){ return new File(dp(c).getFilesDir(),kind+id); }
   static void write(File f,Object o) throws IOException { try(ObjectOutputStream s=new ObjectOutputStream(new FileOutputStream(f))){ s.writeObject(o); } }
   static Object read(File f) throws Exception { try(ObjectInputStream s=new ObjectInputStream(new FileInputStream(f))){ return s.readObject(); } }
