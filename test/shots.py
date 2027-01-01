@@ -53,6 +53,24 @@ tap('نیا الارم'); shot('05_form'); tap('خاص دن'); shot('06_form_day
 tap('حساب'); shot('09_form_sums'); tap('الارم محفوظ کریں'); time.sleep(1); shot('10_saved'); say('saved',re.findall(r'"name="l">.*?</string>',prefs()) or html.unescape(prefs())[:1500])
 time.sleep(3)
 for t,n in [('آوازیں','11_voices'),('ٹون','12_tones'),('تصویریں','13_photos')]: tap(t); shot(n)
+# ٹون: فون کی آڈیو / ویڈیو + سے، پھر اصل الارم اسی سے بجے
+for f in ['Azan Fajr.mp3','Naat Video.mp4','Silent Video.mp4']: sp.run(['adb','push','test/media/'+f,'/sdcard/Download/'+f],capture_output=True)
+sh('content call --uri content://media/ --method scan_volume --arg external_primary'); time.sleep(3)
+names=lambda: re.findall(r'"name":"([^"]*)"',(re.findall(r'name="s">(.*?)</string>',html.unescape(prefs())) or [''])[0])
+def pick(f):
+  time.sleep(3); shot('60_picker')
+  if not any(f in n[0] for n in nodes()): tap('Show roots',wait=2); tap('Downloads',wait=3)
+  shot('61_picker_'+f.split()[0]); tap(f,wait=4)
+tap('ٹون'); tap('آڈیو ڈالیں'); pick('Azan Fajr'); shot('62_tone_mp3'); say('tones after mp3',names())
+tap('آڈیو ڈالیں'); pick('Silent Video'); shot('63_tone_silent'); say('after silent video',names())
+tap('الارم'); tap('بدلیں'); swipe(); swipe(); tap('ٹون'); shot('64_choose'); tap('آڈیو ڈالیں'); pick('Naat Video'); shot('65_form_with_tone'); say('after mp4',names(),[n[0] for n in nodes() if 'Naat' in n[0]]); tap('الارم محفوظ کریں')
+ids=dict(re.findall(r'"id":(\d+),"name":"([^"]*)"',html.unescape(prefs()))); say('ids',ids,'alarms',re.findall(r'"snd":(\d+)',html.unescape(prefs())))
+say('files',sh(f'run-as {P} ls -l /data/user_de/0/{P}/files')); sh("rm -f /sdcard/Download/*.mp3 /sdcard/Download/*.mp4")
+for i,n in ids.items():
+  if n not in('Azan Fajr','Naat Video'): continue
+  seed([dict(id=9,h=(now.hour+3)%24,m=0,on=True,times=3,kind='q',rep=2,snd=int(i),name=n)],'<int name="ringing" value="9" />'); start(); a=sh('dumpsys media.player'); say('ring with',n,top(),re.findall(r'(?:duration|position)[^\n]*',a)[:6]); say([x for x in sh('dumpsys audio').splitlines() if 'USAGE_ALARM' in x and 'state:started' in x][:2]); say('open file',sh(f'run-as {P} sh -c "ls -l /proc/$(pidof {P})/fd" | grep snd'))
+  sh(f'am force-stop {P}')
+seed(A); start(); tap('تصویریں')
 tap('تصویر کھینچیں',wait=4); shot('14_shoot'); tap('تصویر لیں',wait=3); shot('15_photo_saved'); tap('حذف'); shot('16_dialog'); tap('نہیں')
 tap('آوازیں'); tap('نئی آواز ریکارڈ کریں'); shot('17_newvoice'); sh('input keyevent 4')
 # real alarm through the test button of the one-time alarm, screen off

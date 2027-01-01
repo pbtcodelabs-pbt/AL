@@ -218,10 +218,11 @@ public class Main extends Activity {
 
   /* ---------- alarm tones ---------- */
   void tones(boolean choose){
-    LinearLayout l=page(choose?"ٹون چنیں":"الارم کی ٹون",choose?-1:2,choose?this::form:this::home); JSONArray a=Store.list(this,"s"); toneCard(l,0,choose); toneCard(l,-1,choose); for(int i=0;i<a.length();i++) toneCard(l,a.optJSONObject(i).optInt("id"),choose);
+    LinearLayout l=page(choose?"ٹون چنیں":"الارم کی ٹون",choose?-1:2,choose?this::form:this::home); JSONArray a=Store.list(this,"s"); Ui.text(l,"فون میں ڈاؤن لوڈ کی ہوئی کوئی بھی آڈیو یا ویڈیو + سے ڈالیں، اس کی آواز الارم کی ٹون بن جائے گی",15,Ui.DIM); toneCard(l,0,choose); toneCard(l,-1,choose); for(int i=0;i<a.length();i++) toneCard(l,a.optJSONObject(i).optInt("id"),choose);
     if(rec!=null){ Ui.main(foot(),R.drawable.i_stop,"روکیں اور محفوظ کریں",()->{ int id=stopRec(); screen.run(); if(id!=0) rename("s",id); }); return; }
-    Ui.main(foot(),R.drawable.i_mic,"ریکارڈ کریں",()->{ if(startRec()) screen.run(); });
-    Ui.side(foot(),R.drawable.i_folder,"فائل لائیں",()->{ try{ startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("audio/*").addCategory(Intent.CATEGORY_OPENABLE),2); }catch(Exception e){ say("فائل ایپ نہیں ملی"); } });
+    /* video too: what people download from the internet is often an mp4. Several files can be picked at once */
+    Ui.main(foot(),R.drawable.i_plus,"آڈیو ڈالیں",()->{ try{ startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"audio/*","video/*","application/ogg"}).putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true).addCategory(Intent.CATEGORY_OPENABLE),choose?6:2); }catch(Exception e){ say("فائل ایپ نہیں ملی"); } });
+    Ui.side(foot(),R.drawable.i_mic,"ریکارڈ کریں",()->{ if(startRec()) screen.run(); });
   }
   int playing;
   void toneCard(LinearLayout l,int id,boolean choose){
@@ -236,7 +237,18 @@ public class Main extends Activity {
   }
   int stopRec(){ boolean ok=true; try{ rec.stop(); }catch(Exception e){ ok=false; } rec.release(); rec=null; if(!ok){ say("ریکارڈنگ بہت چھوٹی تھی"); return 0; }
     try{ return addTone(new FileInputStream(recTo),"ٹون "+(Store.list(this,"s").length()+1)); }catch(Exception e){ say("محفوظ نہیں ہو سکی"); return 0; } }
-  int addTone(InputStream in,String name) throws Exception { int id=Store.newId(this); Store.copy(in,Store.file(this,"snd",id)); Store.save(this,"s",Store.list(this,"s").put(new JSONObject().put("id",id).put("name",name))); return id; }
+  int addTone(InputStream in,String name) throws Exception { int id=Store.newId(this); Store.copy(in,Store.file(this,"snd",id)); listTone(id,name); return id; }
+  void listTone(int id,String name) throws JSONException { Store.save(this,"s",Store.list(this,"s").put(new JSONObject().put("id",id).put("name",name))); }
+  /* chosen files become tones. The app keeps its own copy, so the tone stays even if the file is deleted. Copied away from the screen: a video can be large */
+  void addFiles(List<Uri> us,boolean choose){
+    say("ٹون محفوظ ہو رہی ہے"); JSONObject at=d; new Thread(()->{ int ok=0, last=0;
+      for(Uri u:us){ int id=Store.newId(this); File f=Store.file(this,"snd",id); String n=fileName(u); boolean good=false; try{ Store.copy(getContentResolver().openInputStream(u),f); good=plays(f); }catch(Exception e){} if(!good){ f.delete(); continue; }
+        ok++; last=id; ui.post(()->{ try{ listTone(id,n==null?"ٹون "+(Store.list(this,"s").length()+1):n); }catch(JSONException e){} }); }
+      int k=ok, id=last; ui.post(()->{ say(k==0?"اس فائل میں آواز نہیں ملی، دوسری فائل چنیں":k<us.size()?k+" ٹون محفوظ، باقی فائلوں میں آواز نہیں ملی":k>1?k+" ٹون محفوظ ہو گئیں":choose?"ٹون محفوظ اور اس الارم میں لگ گئی":"ٹون محفوظ ہو گئی"); if(isDestroyed()) return; if(choose && k==1 && d==at && back!=null){ put("snd",id); go(this::form); } else if(k>0 && rec==null) screen.run(); });
+    }).start(); }
+  String fileName(Uri u){ try(Cursor c=getContentResolver().query(u,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){ if(c!=null && c.moveToFirst() && c.getString(0)!=null){ String n=c.getString(0).replaceAll("\\.[A-Za-z0-9]{2,4}$","").trim(); return n.isEmpty()?null:n.length()>40?n.substring(0,40):n; } }catch(Exception e){} return null; }
+  /* opens it exactly as the alarm will; a video without sound is refused */
+  boolean plays(File f){ MediaPlayer m=new MediaPlayer(); try{ m.setDataSource(f.getPath()); m.prepare(); MediaPlayer.TrackInfo[] t=m.getTrackInfo(); boolean any=t.length==0; for(MediaPlayer.TrackInfo x:t) any|=x.getTrackType()==MediaPlayer.TrackInfo.MEDIA_TRACK_TYPE_AUDIO; return any; }catch(Exception e){ return false; }finally{ m.release(); } }
 
   /* ---------- photos ---------- */
   void photos(boolean choose){
@@ -263,10 +275,11 @@ public class Main extends Activity {
     if(choose){ JSONArray p=d.optJSONArray("photos"); if(p==null) p=new JSONArray(); put("photos",p.put(id)); } say("تصویر محفوظ ہو گئی");
   }
   protected void onActivityResult(int code,int res,Intent i){
-    if(res!=RESULT_OK || i==null || i.getData()==null) return; Uri u=i.getData();
+    if(res!=RESULT_OK || i==null) return; ClipData many=i.getClipData();
+    if(code==2 || code==6){ List<Uri> us=new ArrayList<>(); if(many!=null) for(int k=0;k<many.getItemCount();k++) us.add(many.getItemAt(k).getUri()); else if(i.getData()!=null) us.add(i.getData()); if(!us.isEmpty()) addFiles(us,code==6); return; }
+    if(i.getData()==null) return; Uri u=i.getData();
     try{
-      if(code==2){ String n="ٹون "+(Store.list(this,"s").length()+1); try(Cursor c=getContentResolver().query(u,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){ if(c!=null && c.moveToFirst() && c.getString(0)!=null) n=c.getString(0).replaceAll("\\.[A-Za-z0-9]{2,4}$",""); }catch(Exception e){} addTone(getContentResolver().openInputStream(u),n); say("ٹون محفوظ ہو گئی"); }
-      else { File f=new File(getCacheDir(),"pick"); Store.copy(getContentResolver().openInputStream(u),f); Bitmap b=Ui.load(f,1200); f.delete(); if(b==null){ say("تصویر نہیں کھل سکی"); return; } addPhoto(b,code==4); }
+      File f=new File(getCacheDir(),"pick"); Store.copy(getContentResolver().openInputStream(u),f); Bitmap b=Ui.load(f,1200); f.delete(); if(b==null){ say("تصویر نہیں کھل سکی"); return; } addPhoto(b,code==4);
     }catch(Exception e){ say("فائل نہیں پڑھی جا سکی"); }
   }
 }
