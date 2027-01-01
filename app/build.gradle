@@ -1,6 +1,6 @@
 plugins { id "com.android.application" version "8.5.2" }
 // ورژن صرف یہاں بدلتا ہے (سیریل ہمیشہ ایک آگے)؛ versionCode خود بنتا ہے
-def ver = "AL#006"
+def ver = "AL#007"
 // پکی چابی صرف APP-BUILDER (پرائیویٹ) میں، بلڈ کے وقت key.properties آتی ہے۔ یہاں چابی کبھی نہ رکھیں
 def k = new Properties(); def kf = rootProject.file("key.properties"); if (kf.exists()) kf.withInputStream { k.load(it) }
 android {
