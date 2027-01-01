@@ -33,7 +33,7 @@ A=[dict(id=1,h=5,m=15,on=True,times=33,kind='t',say='سبحان اللہ',name='
  dict(id=3,h=12,m=45,on=False,times=3,kind='q',rep=0,name='قیلولہ'),
  dict(id=4,h=(now.hour-1)%24,m=0,on=True,times=5,kind='q',rep=2),
  dict(id=5,h=6,m=5,on=True,times=5,kind='q',rep=1,days=1<<((now.isoweekday())%7))]
-seed(A); start(); shot('02_home')
+seed(A); start(); tap('ٹھیک ہے'); shot('02_home')
 p=prefs()
 for a in A:
   got=re.search(rf'name="next{a["id"]}" value="(\d+)"',p); t=now.replace(hour=a['h'],minute=a['m'],second=0); mask=a.get('days',127) if a.get('rep')==1 else 127
