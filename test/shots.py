@@ -47,7 +47,7 @@ tap('HELP',wait=25); say('processes:',sh('ps -A -o PID,NAME | grep missionalarm'
 sh(f'run-as {P} kill -9 {web}'); time.sleep(2); say('web killed, main alive:',sh(f'pidof {P}').strip()==main!='',top())
 if 'Hub' in top(): sh('input keyevent 4'); time.sleep(1.5); say('back 2:',top())
 start(); tap('آوازیں'); say('buttons on other tab:',[n[1] for n in nodes() if n[1] in('Share','Other Apps','HELP')]); tap('الارم')
-tap('مشن بدلیں'); shot('03_mission'); sh('input keyevent 4'); time.sleep(1); swipe(); shot('03_home2')
+[(time.sleep(3.2),shot(f'02_card{i}')) for i in range(4)]; tap('تیز',wait=.3); shot('02_cardfast'); tap('آہستہ'); tap('card',wait=6); say('card top:',top()); sh('input keyevent 4'); time.sleep(1); start(); tap('مشن بدلیں'); shot('03_mission'); sh('input keyevent 4'); time.sleep(1); swipe(); shot('03_home2')
 tap('اجازتیں'); shot('04_perms'); sh('input keyevent 4'); time.sleep(1)
 tap('نیا الارم'); shot('05_form'); tap('خاص دن'); shot('06_form_days'); tap('جمعہ'); swipe(); shot('07_form_mid'); swipe(); shot('08_form_end')
 tap('حساب'); shot('09_form_sums'); tap('الارم محفوظ کریں'); time.sleep(1); shot('10_saved'); say('saved',re.findall(r'"name="l">.*?</string>',prefs()) or html.unescape(prefs())[:1500])
