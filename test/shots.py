@@ -40,6 +40,12 @@ for a in A:
   while t<=now or not mask>>(t.isoweekday()%7)&1: t+=datetime.timedelta(days=1)
   tz=sh('date +%z').strip(); g=datetime.datetime.utcfromtimestamp(int(got[1])/1000) if got else None
   say('next',a['id'],'want',t if a['on'] else None,'got',g,'tz',tz,'OK' if (g==t if a['on'] else g is None) else 'BAD')
+# ہوم کے تین بٹن: شیئر، Other Apps، HELP (انٹرنیٹ چاہیے)
+tap('Share',wait=3); say('share top:',top()); shot('50_share'); sh('input keyevent 4'); time.sleep(1)
+tap('Other Apps',wait=12); say('apps top:',top(),[n[0] for n in nodes() if n[0]][:14]); shot('51_apps'); sh('input keyevent 4'); time.sleep(2); say('back to:',top())
+tap('HELP',wait=14); say('help top:',top(),[n[0] for n in nodes() if n[0]][:10]); shot('52_help'); sh('input keyevent 4'); time.sleep(2); say('back 1:',top())
+if 'Hub' in top(): sh('input keyevent 4'); time.sleep(1.5); say('back 2:',top())
+start(); tap('آوازیں'); say('buttons on other tab:',[n[1] for n in nodes() if n[1] in('Share','Other Apps','HELP')]); tap('الارم')
 swipe(); shot('03_home2')
 tap('اجازتیں'); shot('04_perms'); sh('input keyevent 4'); time.sleep(1)
 tap('نیا الارم'); shot('05_form'); tap('خاص دن'); shot('06_form_days'); tap('جمعہ'); swipe(); shot('07_form_mid'); swipe(); shot('08_form_end')

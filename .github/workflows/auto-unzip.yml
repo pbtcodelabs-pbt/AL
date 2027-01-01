@@ -25,6 +25,7 @@ jobs:
       - name: "لگاؤ"
         if: always()
         run: |
+          if [ "${{ steps.put.outcome }}" = "success" ] && [ "${{ steps.put.outputs.ok }}" != "1" ]; then exit 0; fi
           if [ "${{ steps.build.outcome }}" != "success" ]; then git checkout -q -- . ; git clean -fdq -- app test settings.gradle; fi
           find . -path ./.git -prune -o -type f -iname '*.zip' -print0 | xargs -0 -r rm -f
           git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
