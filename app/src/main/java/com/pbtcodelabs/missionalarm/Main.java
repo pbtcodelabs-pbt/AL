@@ -40,7 +40,9 @@ public class Main extends Activity {
     LinearLayout root=new LinearLayout(this); root.setOrientation(1); root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL); root.setFitsSystemWindows(true); root.setFocusableInTouchMode(true);
     LinearLayout top=Ui.row(root); top.setPadding(p,p/3,p,p/3); top.setMinimumHeight(Ui.dp(this,60)); if(tab<0) Ui.icon(top,R.drawable.i_back,"واپس",Ui.INK,this::onBackPressed);
     Ui.text(top,title,22,Ui.INK).setLayoutParams(Ui.lp(this,0,-2,1,tab<0?12:0,0,tab<0?12:0,0));
-    if(tab==0){ TextView v=Ui.text(top,ver(),13,Ui.ACC); int q=Ui.dp(this,10); v.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); v.setTextSize(13); v.setPadding(q,q/2,q,q/2); v.setBackground(Ui.shape(this,Ui.TINT,0,12)); v.setTextDirection(View.TEXT_DIRECTION_LTR); v.setLayoutParams(Ui.lp(this,-2,-2,0,0,0,0,0)); ((LinearLayout.LayoutParams)v.getLayoutParams()).setMarginEnd(Ui.dp(this,10)); }
+    if(tab==0){ /* the version, always in plain sight; a tap shows what is new and looks for an update */
+      LinearLayout v=new LinearLayout(this); int q=Ui.dp(this,10); v.setGravity(Gravity.CENTER); v.setPadding(q,0,q,0); v.setBackground(Ui.press(this,Ui.ACC,0,12)); v.setContentDescription("ورژن "+ver()); v.setOnClickListener(x->{ Upd.open=true; Upd.look(this,true); home(); scroll.scrollTo(0,0); }); LinearLayout.LayoutParams vp=Ui.lp(this,-2,Ui.dp(this,32),0,0,0,0,0); vp.setMarginEnd(Ui.dp(this,10)); top.addView(v,vp);
+      TextView w=Ui.text(v,"ورژن",12,Ui.WHITE), n=Ui.text(v,ver(),14,Ui.WHITE); w.setPadding(0,0,0,Ui.dp(this,3)); w.setLayoutParams(new LinearLayout.LayoutParams(-2,-2)); n.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); n.setTextSize(14); n.setPadding(0,0,0,0); n.setTextDirection(View.TEXT_DIRECTION_LTR); LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-2,-2); np.setMarginStart(Ui.dp(this,5)); n.setLayoutParams(np); }
     if(tab==0) Ui.icon(top,R.drawable.i_shield,"اجازتیں",needs()>0?Ui.ACC:Ui.INK,()->go(this::perms));
     ScrollView s=scroll=new ScrollView(this); s.setVerticalScrollBarEnabled(false); s.setVerticalFadingEdgeEnabled(true); s.setFadingEdgeLength(Ui.dp(this,18)); LinearLayout l=new LinearLayout(this); l.setOrientation(1); l.setPadding(p,p/3,p,p); s.addView(l); root.addView(s,new LinearLayout.LayoutParams(-1,0,1));
     if(y>0) s.addOnLayoutChangeListener(new View.OnLayoutChangeListener(){ public void onLayoutChange(View v,int a,int b,int c,int e,int f,int g,int h,int i){ v.removeOnLayoutChangeListener(this); s.scrollTo(0,y); } });
@@ -58,8 +60,9 @@ public class Main extends Activity {
   /* ---------- alarms ---------- */
   static String left(long when){ long m=Math.max(1,(when-System.currentTimeMillis()+59999)/60000), day=m/1440, h=m%1440/60; m%=60; String s=day>0?day+" دن ":""; if(h>0) s+=h+" گھنٹے "; if(day==0 && (m>0 || h==0)) s+=m+" منٹ "; return s.trim(); }
   String soonText(){ if(back!=null) return left(Store.next(d))+" بعد بجے گا"; JSONArray a=Store.list(this,"l"); long t=Long.MAX_VALUE; for(int i=0;i<a.length();i++) if(Store.on(a.optJSONObject(i))) t=Math.min(t,Store.next(a.optJSONObject(i))); return t==Long.MAX_VALUE?"سب الارم بند ہیں":"اگلا الارم "+left(t)+" بعد"; }
+  boolean atHome(){ return "مشن الارم".equals(shown) && !isDestroyed(); }
   void home(){
-    LinearLayout l=page("مشن الارم",0,null); JSONArray a=Store.list(this,"l"); int n=needs();
+    LinearLayout l=page("مشن الارم",0,null); JSONArray a=Store.list(this,"l"); int n=needs(); Upd.strip(this,l);
     if(a.length()>0){ TextView t=Ui.text(l,"",16,Ui.DIM); t.setGravity(Gravity.CENTER); t.setLayoutParams(Ui.lp(this,-1,-2,0,0,0,0,6)); t.setText(soonText()); soon=t; }
     if(n>0) Ui.line(Ui.card(l,true),R.drawable.i_shield,n==1?"ایک اجازت باقی ہے":n+" اجازتیں باقی ہیں","ان کے بغیر الارم رک سکتا ہے",Ui.ACC,()->go(this::perms));
     if(a.length()==0) empty(l,R.drawable.i_alarm,"ابھی کوئی الارم نہیں\nپہلا الارم لگائیں");

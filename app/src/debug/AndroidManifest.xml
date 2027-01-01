@@ -1,0 +1,2 @@
+<!-- صرف جانچ والی ایپ: اپڈیٹ کی آزمائش localhost سے (test/upd.py)۔ گاہک والی APK میں شامل نہیں -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:usesCleartextTraffic="true"/></manifest>

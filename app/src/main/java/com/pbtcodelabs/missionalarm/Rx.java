@@ -12,6 +12,7 @@ public class Rx extends BroadcastReceiver {
       JSONObject o=Store.get(c,"l",i.getIntExtra("id",0)); if(o==null || (!Store.on(o) && o.optInt("rep")!=Store.ONCE) || Store.ringing(c)!=0) return;
       Store.prefs(c).edit().putLong("check",System.currentTimeMillis()+60000).commit(); ring(c,o.optInt("id")); return;
     }
+    if(act.equals(Intent.ACTION_MY_PACKAGE_REPLACED)) Upd.replaced(c);
     boolean boot=act.contains("BOOT"); long now=System.currentTimeMillis(); int late=0;
     JSONArray a=Store.list(c,"l");
     for(int k=0;k<a.length();k++){ JSONObject o=a.optJSONObject(k); int id=o.optInt("id"); long was=Store.prefs(c).getLong("next"+id,0);
