@@ -13,6 +13,10 @@ r=sp.run(['adb','install','-g','public.apk'],capture_output=True,text=True); say
 say(sh(f'dumpsys package {P} | grep -E "versionCode|versionName"'),'debuggable' if 'DEBUGGABLE' in sh(f'dumpsys package {P} | grep -i flags') else 'not debuggable')
 sh('settings put global hide_error_dialogs 1'); time.sleep(20); sh(f'am start -n {P}/.Main'); time.sleep(5); shot('1_open')
 tap('نیا الارم'); shot('2_form'); tap('الارم محفوظ کریں'); shot('3_saved')
+if os.path.exists('newer.apk'):   # پرانی کے اوپر نئی: لگے، اور محفوظ الارم باقی رہے
+  r=sp.run(['adb','install','-r','newer.apk'],capture_output=True,text=True); say('OVER install',r.stdout,r.stderr[-300:])
+  say(sh(f'dumpsys package {P} | grep -E "versionCode|versionName"')); time.sleep(4); say('alarm kept before open:','missionalarm' in sh('dumpsys alarm'))
+  sh(f'am start -n {P}/.Main'); time.sleep(5); shot('3_after_update'); say('alarm card kept:','بدلیں' in (sh('uiautomator dump /sdcard/u.xml') and html.unescape(sh('cat /sdcard/u.xml'))))
 def top(): return (re.findall(r'topResumedActivity=.*?/(\S+)',sh('dumpsys activity activities')) or ['?'])[0]
 def pid(): return sh(f'pidof {P}').strip()
 sp.run(['adb','logcat','-c'])

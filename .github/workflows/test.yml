@@ -2,21 +2,21 @@
 # apk خالی = ریپو کا کوڈ (test/shots.py)؛ apk = لنک ہو تو وہی گاہک والی APK لگا کر کھولتا ہے (test/smoke.py)
 name: Phone test
 on:
-  workflow_dispatch: { inputs: { apk: { description: "APK کا لنک (اختیاری)", required: false, default: "" } } }
+  workflow_dispatch: { inputs: { apk: { description: "APK کا لنک (اختیاری)", required: false, default: "" }, newer: { description: "اس کے اوپر لگنے والی نئی APK (اختیاری)", required: false, default: "" } } }
   push: { branches: ['al-test/**'] }
 permissions: { contents: write }
 jobs:
   phone:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env: { APK: "${{ inputs.apk }}" }
+    env: { APK: "${{ inputs.apk }}", NEWER: "${{ inputs.newer }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.7" }
-      - run: if [ -n "$APK" ]; then curl -fsSL "$APK" -o public.apk; else gradle assembleDebug --no-daemon; fi
+      - run: if [ -n "$APK" ]; then curl -fsSL "$APK" -o public.apk; if [ -n "$NEWER" ]; then curl -fsSL "$NEWER" -o newer.apk; fi; else gradle assembleDebug --no-daemon; fi
       - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_6, emulator-options: "-no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim -camera-back emulated", script: "if [ -n \"$APK\" ]; then python3 test/smoke.py; else python3 test/shots.py; fi" }
