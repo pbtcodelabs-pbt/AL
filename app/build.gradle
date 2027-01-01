@@ -1,0 +1,14 @@
+plugins { id "com.android.application" version "8.5.2" }
+// ورژن صرف یہاں بدلتا ہے (سیریل ہمیشہ ایک آگے)؛ versionCode خود بنتا ہے
+def ver = "AL#001"
+// پکی چابی صرف APP-BUILDER (پرائیویٹ) میں، بلڈ کے وقت key.properties آتی ہے۔ یہاں چابی کبھی نہ رکھیں
+def k = new Properties(); def kf = rootProject.file("key.properties"); if (kf.exists()) kf.withInputStream { k.load(it) }
+android {
+  namespace "com.pbtcodelabs.missionalarm"
+  compileSdk 34
+  defaultConfig { applicationId "com.pbtcodelabs.missionalarm"; minSdk 26; targetSdk 34; versionCode 6 + (ver.split("#")[1] as int); versionName ver }
+  signingConfigs { release { if (kf.exists()) { storeFile rootProject.file("release.keystore"); storePassword k.password; keyAlias k.alias; keyPassword k.password } } }
+  buildTypes { release { minifyEnabled false; if (kf.exists()) signingConfig signingConfigs.release } }
+  lint { abortOnError false; checkReleaseBuilds false }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

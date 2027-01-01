@@ -1,0 +1,32 @@
+# ہیلپ ڈیسک «📦 تازہ زپ» ← مشن الارم ← Upload: AL….zip یہاں آتی ہے۔ جانچ (ورژن آگے، کوڈ بنتا ہے) پاس ہو تو فائلیں لگتی ہیں، ورنہ کچھ نہیں بدلتا؛ زپ دونوں صورتوں میں حذف
+name: Auto Unzip (AL)
+on:
+  push: { branches: [main], paths: ['**.zip', '**.ZIP'] }
+  workflow_dispatch: {}
+permissions: { contents: write }
+concurrency: { group: auto-unzip, cancel-in-progress: false }
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.7" }
+      - id: put
+        name: "زپ کھولو اور جانچو"
+        run: python3 .github/alzip.py
+      - name: "کوڈ بنتا ہے؟"
+        id: build
+        if: steps.put.outputs.ok == '1'
+        run: gradle assembleDebug --no-daemon
+      - name: "لگاؤ"
+        if: always()
+        run: |
+          if [ "${{ steps.build.outcome }}" != "success" ]; then git checkout -q -- . ; git clean -fdq -- app test settings.gradle; fi
+          find . -path ./.git -prune -o -type f -iname '*.zip' -print0 | xargs -0 -r rm -f
+          git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A; git diff --cached --quiet || { git commit -qm "auto unzip"; git pull -q --rebase; git push -q; }
+          [ "${{ steps.build.outcome }}" = "success" ] || { echo "::error::زپ رد: کوئی فائل نہیں لگی، وجہ اوپر"; exit 1; }
