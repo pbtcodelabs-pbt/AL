@@ -119,23 +119,23 @@ public class Main extends Activity {
   /* ---------- one alarm ---------- */
   NumberPicker wheel(LinearLayout l,String[] v,int at,NumberPicker.OnValueChangeListener f){
     NumberPicker n=new NumberPicker(this); n.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS); n.setMinValue(0); n.setMaxValue(v.length-1); n.setDisplayedValues(v); n.setValue(at); n.setWrapSelectorWheel(v.length>2);
-    if(Build.VERSION.SDK_INT>=29){ n.setTextColor(Ui.INK); n.setTextSize(Ui.dp(this,24)); n.setSelectionDividerHeight(0); } n.setOnValueChangedListener((x,o,w)->{ f.onValueChange(x,o,w); if(soon!=null) soon.setText(soonText()); }); l.addView(n,new LinearLayout.LayoutParams(Ui.dp(this,72),Ui.dp(this,108))); return n;
+    if(Build.VERSION.SDK_INT>=29){ n.setTextColor(Ui.INK); n.setTextSize(Ui.dp(this,Ui.low(this)?20:24)); n.setSelectionDividerHeight(0); } n.setOnValueChangedListener((x,o,w)->{ f.onValueChange(x,o,w); if(soon!=null) soon.setText(soonText()); }); l.addView(n,new LinearLayout.LayoutParams(Ui.dp(this,72),Ui.dp(this,Ui.low(this)?84:108))); return n;
   }
   /* the whole alarm in one card that fits one screen without scrolling: every setting is one thin line */
   void form(){
     String kd=Store.kind(d); boolean sums=kd.equals("q"); int id=d.optInt("id"), rep=d.optInt("rep"); LinearLayout l=page(id==0?"نیا الارم":"الارم بدلیں",-1,this::home); l.setPadding(l.getPaddingLeft(),0,l.getPaddingRight(),0);
-    LinearLayout k=Ui.card(l,false), w=Ui.row(k); k.setClickable(false); k.setPadding(Ui.dp(this,12),Ui.dp(this,4),Ui.dp(this,12),Ui.dp(this,4)); k.setLayoutParams(Ui.lp(this,-1,-2,0,0,2,0,2)); w.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); w.setGravity(Gravity.CENTER); w.setBackground(new android.graphics.drawable.InsetDrawable(Ui.shape(this,Ui.SOFT,0,12),0,Ui.dp(this,36),0,Ui.dp(this,36))); w.setPadding(0,0,0,0);
+    LinearLayout k=Ui.card(l,false), w=Ui.row(k); k.setClickable(false); k.setPadding(Ui.dp(this,12),Ui.dp(this,4),Ui.dp(this,12),Ui.dp(this,4)); k.setLayoutParams(Ui.lp(this,-1,-2,0,0,2,0,2)); w.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); w.setGravity(Gravity.CENTER); w.setBackground(new android.graphics.drawable.InsetDrawable(Ui.shape(this,Ui.SOFT,0,12),0,Ui.dp(this,Ui.low(this)?28:36),0,Ui.dp(this,Ui.low(this)?28:36))); w.setPadding(0,0,0,0);
     String[] hs=new String[12], ms=new String[60]; for(int i=0;i<12;i++) hs[i]=String.valueOf(i==0?12:i); for(int i=0;i<60;i++) ms[i]=(i<10?"0":"")+i; int h=d.optInt("h");
     wheel(w,hs,h%12,(n,o,v)->put("h",d.optInt("h")/12*12+v)); wheel(w,ms,d.optInt("m"),(n,o,v)->put("m",v)); wheel(w,new String[]{"AM","PM"},h/12,(n,o,v)->put("h",d.optInt("h")%12+12*v));
     TextView t=Ui.text(k,"",13,Ui.ACC); t.setGravity(Gravity.CENTER); t.setPadding(0,t.getPaddingTop()/2,0,0); t.setLayoutParams(Ui.lp(this,-1,-2,0,0,0,0,5)); t.setText(soonText()); soon=t;
 
     LinearLayout r=Ui.seg(k); for(int i=0;i<3;i++){ int x=i; Ui.cell(r,0,REP[i],i==rep,()->{ put("rep",x); if(x==Store.DAYS && d.optInt("days")==0) put("days",62); form(); }); }
     if(rep==Store.DAYS){ LinearLayout f=Ui.seg(k); int m=d.optInt("days"); for(int i=0;i<7;i++){ int bit=1<<DAY[i]; Ui.cell(f,0,DAYS[i],(m&bit)!=0,()->{ put("days",m^bit); form(); }); } }
-    TextView q=Ui.text(k,"بند کرنے کا مشن",12,Ui.DIM); q.setPadding(0,q.getPaddingTop()/2,0,0); q.setLayoutParams(Ui.lp(this,-1,-2,0,4,2,4,0));
+    TextView q=Ui.text(k,"بند کرنے کا مشن",12,Ui.DIM); if(Ui.low(this)) q.setVisibility(View.GONE); q.setPadding(0,q.getPaddingTop()/2,0,0); q.setLayoutParams(Ui.lp(this,-1,-2,0,4,2,4,0));
     LinearLayout z=Ui.seg(k); for(int i=0;i<4;i++){ String to=KIND[i]; Ui.cell(z,KICON[i],KINDS[i],kd.equals(to),()->{ if(to.equals("q")!=sums) put("times",to.equals("q")?3:10); put("kind",to); form(); }); }
 
     /* the mission's own line: what, and how many times */
-    LinearLayout c=Ui.row(k), what=new LinearLayout(this); c.setMinimumHeight(Ui.dp(this,42)); what.setGravity(Gravity.CENTER_VERTICAL); c.addView(what,new LinearLayout.LayoutParams(0,-2,1));
+    LinearLayout c=Ui.row(k), what=new LinearLayout(this); c.setMinimumHeight(Ui.dp(this,Ui.low(this)?36:42)); what.setGravity(Gravity.CENTER_VERTICAL); c.addView(what,new LinearLayout.LayoutParams(0,-2,1));
     if(kd.equals("t")) Ui.pick(what,d.optString("say"),at->Ui.drop(at,SAY,d.optString("say"),i->{ put("say",SAY[i]); form(); }));
     else if(sums){ TextView e=Ui.text(what,"آسان جمع تفریق",13,Ui.DIM); e.setMaxLines(1); }
     else if(kd.equals("v")){ JSONObject v=Store.get(this,"v",d.optInt("voice")); Ui.pick(what,v==null?"آواز چنیں":v.optString("name"),at->go(()->voices(true))); }
@@ -146,7 +146,7 @@ public class Main extends Activity {
     LinearLayout g=Ui.thin(k,R.drawable.i_music,"ٹون",tone(d.optInt("snd"))); Ui.pic(g,R.drawable.i_go,Ui.DIM,16); g.setOnClickListener(v->go(()->tones(true)));
     Ui.toggle(k,R.drawable.i_rise,"آہستہ سے تیز","ایک منٹ میں پوری آواز",d.optBoolean("rise"),on->put("rise",on));
     Ui.toggle(k,R.drawable.i_sun,"دوبارہ جانچ","5 منٹ بعد: جاگ رہے ہیں؟",d.optBoolean("again"),on->put("again",on));
-    LinearLayout y=Ui.thin(k,R.drawable.i_edit,null,null); EditText e=field(d.optString("name"),"الارم کا نام، مثلاً: فجر"); e.setTextSize(14*Ui.K); e.setMinHeight(0); e.setBackground(null); e.setPadding(0,0,0,0); y.addView(e,Ui.lp(this,0,Ui.dp(this,42),1,10,0,10,0)); e.addTextChangedListener(new TextWatcher(){ public void beforeTextChanged(CharSequence s,int a,int b,int c){} public void onTextChanged(CharSequence s,int a,int b,int c){} public void afterTextChanged(Editable s){ put("name",s.toString()); } });
+    LinearLayout y=Ui.thin(k,R.drawable.i_edit,null,null); EditText e=field(d.optString("name"),"الارم کا نام، مثلاً: فجر"); e.setTextSize(14*Ui.K); e.setMinHeight(0); e.setBackground(null); e.setPadding(0,0,0,0); y.addView(e,Ui.lp(this,0,Ui.dp(this,Ui.low(this)?35:42),1,10,0,10,0)); e.addTextChangedListener(new TextWatcher(){ public void beforeTextChanged(CharSequence s,int a,int b,int c){} public void onTextChanged(CharSequence s,int a,int b,int c){} public void afterTextChanged(Editable s){ put("name",s.toString()); } });
     Ui.main(foot(),R.drawable.i_check,"الارم محفوظ کریں",()->set(false)); if(id!=0) Ui.side(foot(),R.drawable.i_bell,"آزمائیں",()->set(true));
   }
   /* test: save, then ring in 15 seconds */
