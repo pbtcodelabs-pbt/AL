@@ -40,6 +40,7 @@ for a in A:
   while t<=now or not mask>>(t.isoweekday()%7)&1: t+=datetime.timedelta(days=1)
   tz=sh('date +%z').strip(); g=datetime.datetime.utcfromtimestamp(int(got[1])/1000) if got else None
   say('next',a['id'],'want',t if a['on'] else None,'got',g,'tz',tz,'OK' if (g==t if a['on'] else g is None) else 'BAD')
+if 'tone' in os.environ.get('GITHUB_REF_NAME',''): exec(open('test/tone.py').read()); say(sp.run(['adb','logcat','-d','-s','AndroidRuntime:E'],capture_output=True,text=True).stdout[-3000:]); raise SystemExit # برانچ al-test/tone…: صرف ٹون کی جانچ
 # ہوم کے تین بٹن: شیئر، Other Apps، HELP (انٹرنیٹ چاہیے)
 tap('Share',wait=3); say('share top:',top()); shot('50_share'); sh('input keyevent 4'); time.sleep(1)
 tap('Other Apps',wait=12); say('apps top:',top(),[n[0] for n in nodes() if n[0]][:14]); shot('51_apps'); sh('input keyevent 4'); time.sleep(2); say('back to:',top())
@@ -53,27 +54,7 @@ tap('نیا الارم'); shot('05_form'); tap('خاص دن'); shot('06_form_day
 tap('حساب'); shot('09_form_sums'); tap('الارم محفوظ کریں'); time.sleep(1); shot('10_saved'); say('saved',re.findall(r'"name="l">.*?</string>',prefs()) or html.unescape(prefs())[:1500])
 time.sleep(3)
 for t,n in [('آوازیں','11_voices'),('ٹون','12_tones'),('تصویریں','13_photos')]: tap(t); shot(n)
-# ٹون: فون کی آڈیو / ویڈیو + سے، پھر اصل الارم اسی سے بجے
-for f in ['Azan Fajr.mp3','Naat Video.mp4','Silent Video.mp4']: sp.run(['adb','push','test/media/'+f,'/sdcard/Download/'+f],capture_output=True)
-sh('content call --uri content://media/ --method scan_volume --arg external_primary'); time.sleep(3)
-names=lambda: re.findall(r'"name":"([^"]*)"',(re.findall(r'name="s">(.*?)</string>',html.unescape(prefs())) or [''])[0])
-def pick(f):
-  time.sleep(3); shot('60_picker')
-  if not any(f in n[0] for n in nodes()): tap('Show roots',wait=2); tap('Downloads',wait=3)
-  shot('61_picker_'+f.split()[0]); tap(f,wait=4)
-tap('ٹون'); tap('آڈیو ڈالیں'); pick('Azan Fajr.mp3'); shot('62_tone_mp3'); say('tones after mp3',names())
-tap('آڈیو ڈالیں'); pick('Silent Video.mp4'); shot('63_tone_silent'); say('after silent video',names())
-stream=lambda: (re.findall(r'STREAM_ALARM:.*?streamVolume:(\d+)',sh('dumpsys audio'),re.S) or ['?'])[0]
-say('alarm stream before',stream()); tap('سنیں',2); shot('64_playing'); say('playing',stream(),[n[1] for n in nodes() if n[1]=='روکیں'])
-v=[n for n in nodes() if n[1]=='والیوم'][2]; x=v[4]-(v[4]-v[2])*4//10; sh(f'input swipe {v[4]-40} {(v[3]+v[5])//2} {x} {(v[3]+v[5])//2} 900'); time.sleep(.5); shot('65_volume'); tap('روکیں'); say('after stop',stream(),'vol',re.findall(r'name="(vol[^"]*)" value="(\d+)"',prefs()))
-tap('اوکے'); shot('66_which'); tap('سب الارم'); say('all alarms snd',re.findall(r'"snd":(-?\d+)',html.unescape(prefs())),'default',re.findall(r'name="snd" value="(-?\d+)"',prefs()))
-tap('الارم'); tap('بدلیں'); swipe(); swipe(); tap('ٹون'); shot('67_choose'); tap('آڈیو ڈالیں'); pick('Naat Video.mp4'); shot('68_choose_added'); say('after mp4',names()); tap('اوکے'); shot('69_form_with_tone'); say('form tone',[n[0] for n in nodes() if 'Naat' in n[0]]); tap('الارم محفوظ کریں')
-ids=dict(re.findall(r'"id":(\d+),"name":"([^"]*)"',(re.findall(r'name="s">(.*?)</string>',html.unescape(prefs())) or [''])[0])); say('ids',ids,'alarms',re.findall(r'"snd":(\d+)',html.unescape(prefs())))
-say('files',sh(f'run-as {P} ls -l /data/user_de/0/{P}/files')); sh("rm -f /sdcard/Download/*.mp3 /sdcard/Download/*.mp4")
-for i,n in ids.items():
-  if n not in('Azan Fajr','Naat Video'): continue
-  seed([dict(id=9,h=(now.hour+3)%24,m=0,on=True,times=3,kind='q',rep=2,snd=int(i),name=n)],'<int name="ringing" value="9" /><int name="vol'+i+'" value="50" />'); start(); a=sh('dumpsys media.player'); say('ring with',n,top(),re.findall(r'(?:duration|position)[^\n]*',a)[:6]); say([x for x in sh('dumpsys audio').splitlines() if 'USAGE_ALARM' in x and 'state:started' in x][:2]); say('open file',sh(f'run-as {P} sh -c "ls -l /proc/$(pidof {P})/fd" | grep snd'))
-  sh(f'am force-stop {P}')
+exec(open('test/tone.py').read())
 seed(A); start(); tap('تصویریں')
 tap('تصویر کھینچیں',wait=4); shot('14_shoot'); tap('تصویر لیں',wait=3); shot('15_photo_saved'); tap('حذف'); shot('16_dialog'); tap('نہیں')
 tap('آوازیں'); tap('نئی آواز ریکارڈ کریں'); shot('17_newvoice'); sh('input keyevent 4')

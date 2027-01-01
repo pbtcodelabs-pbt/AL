@@ -232,8 +232,8 @@ public class Main extends Activity {
   void toneRow(LinearLayout l,int id){
     boolean mine=picked==id; LinearLayout k=Ui.card(l,mine), r=Ui.row(k); k.setLayoutParams(Ui.lp(this,-1,-2,0,0,3,0,3)); k.setPadding(Ui.dp(this,4),Ui.dp(this,2),Ui.dp(this,4),Ui.dp(this,2)); k.setSelected(mine); k.setOnClickListener(v->{ picked=id; hush(); screen.run(); });
     ImageView[] b={null}; b[0]=small(r,R.drawable.i_play,"سنیں",Ui.ACC,()->{ if(player!=null && playing==id) hush(); else hearTone(id,b[0]); }); if(player!=null && playing==id) showStop(b[0]);
-    if(mine) Ui.pic(r,R.drawable.i_check,Ui.GREEN,18); TextView t=Ui.text(r,tone(id),14,Ui.INK); t.setMaxLines(1); t.setEllipsize(TextUtils.TruncateAt.END); t.setLayoutParams(Ui.lp(this,0,-2,1,4,0,4,0));
-    Ui.pic(r,R.drawable.i_vol,Ui.DIM,16); SeekBar s=new SeekBar(this); s.setMax(100); s.setMin(20); s.setProgress(Store.prefs(this).getInt("vol"+id,100)); s.setContentDescription("والیوم"); int p=Ui.dp(this,10); s.setPadding(p,0,p,0); r.addView(s,new LinearLayout.LayoutParams(Ui.dp(this,id>0?92:130),Ui.dp(this,40)));
+    if(mine) Ui.pic(r,R.drawable.i_check,Ui.GREEN,18); TextView t=Ui.text(r,tone(id),14,Ui.INK); t.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START); t.setMaxLines(1); t.setEllipsize(TextUtils.TruncateAt.END); t.setLayoutParams(Ui.lp(this,0,-2,1,4,0,4,0));
+    Ui.pic(r,R.drawable.i_vol,Ui.DIM,16); SeekBar s=new SeekBar(this); s.setMax(100); s.setMin(20); s.setProgress(Store.prefs(this).getInt("vol"+id,100)); s.setContentDescription("والیوم"); int p=Ui.dp(this,10); s.setPadding(p,0,p,0); r.addView(s,new LinearLayout.LayoutParams(Ui.dp(this,id>0?92:110),Ui.dp(this,40)));
     s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
       public void onStartTrackingTouch(SeekBar x){ if(player==null || playing!=id) hearTone(id,b[0]); }
       public void onProgressChanged(SeekBar x,int v,boolean me){ if(!me) return; Store.prefs(Main.this).edit().putInt("vol"+id,v).apply(); t.setText("والیوم "+v); if(player!=null && playing==id){ float f=Store.loud(Main.this,id); player.setVolume(f,f); } }

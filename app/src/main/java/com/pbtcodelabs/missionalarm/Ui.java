@@ -42,7 +42,7 @@ class Ui {
   static LinearLayout line(LinearLayout card,int icon,String title,String value,int color,Runnable r){
     Context c=card.getContext(); if(card.getChildCount()>0){ View d=new View(c); d.setBackgroundColor(0x1F14304B); card.addView(d,new LinearLayout.LayoutParams(-1,Math.max(1,dp(c,.7f)))); }
     LinearLayout k=row(card); k.setMinimumHeight(dp(c,60)); pic(k,icon,color,24); LinearLayout t=new LinearLayout(c); t.setOrientation(1); k.addView(t,lp(c,0,-2,1,12,0,12,0));
-    text(t,title,16,INK).setLayoutParams(new LinearLayout.LayoutParams(-1,-2)); if(value!=null && !value.isEmpty()) text(t,value,13,DIM).setLayoutParams(new LinearLayout.LayoutParams(-1,-2));
+    TextView h=text(t,title,16,INK); h.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START); h.setLayoutParams(new LinearLayout.LayoutParams(-1,-2)); if(value!=null && !value.isEmpty()) text(t,value,13,DIM).setLayoutParams(new LinearLayout.LayoutParams(-1,-2));
     if(r!=null){ pic(k,R.drawable.i_go,DIM,20); k.setBackground(press(c,0,0,12)); k.setOnClickListener(v->r.run()); } return k; }
   static void toggle(LinearLayout card,int icon,String title,String value,boolean on,java.util.function.Consumer<Boolean> f){ LinearLayout k=line(card,icon,title,value,ACC,null); Switch s=flip(k,on,title,f); k.setOnClickListener(v->s.toggle()); }
   static Switch flip(LinearLayout k,boolean on,String what,java.util.function.Consumer<Boolean> f){ Switch s=new Switch(k.getContext()); s.setChecked(on); s.setContentDescription(what); s.setMinHeight(dp(k.getContext(),48)); s.setOnCheckedChangeListener((v,x)->f.accept(x)); k.addView(s); return s; }
