@@ -7,7 +7,7 @@ public class Main extends Activity {
   static final String[] KIND={"t","v","q","p"}, KINDS={"تسبیح","میری آواز","حساب","تصویر"}, SAY={"سبحان اللہ","الحمد للہ","اللہ اکبر","لا الہ الا اللہ","استغفر اللہ","لا الہ الا اللہ محمد رسول اللہ"};
   static final String[] DAYS={"پیر","منگل","بدھ","جمعرات","جمعہ","ہفتہ","اتوار"}, REP={"روزانہ","خاص دن","ایک بار"};
   static final String[] NEED={"android.permission.RECORD_AUDIO","android.permission.CAMERA","android.permission.POST_NOTIFICATIONS"};
-  static final String SHARE="⏰ مشن الارم\nایسا الارم جو صرف بٹن سے بند نہیں ہوتا: پہلے تسبیح، حساب، اپنی آواز یا تصویر کا مشن پورا کریں، تب بند ہوگا۔\nبالکل مفت۔ ڈاؤن لوڈ کریں:\nhttps://github.com/pbtcodelabs-pbt/pbtcodelabs-pbt.github.io/releases/download/apk-missionalarm/MissionAlarm.apk";
+  static final String SHARE="⏰ مشن الارم\nایسا الارم جو صرف بٹن سے بند نہیں ہوتا: پہلے تسبیح، حساب، اپنی آواز یا تصویر کا مشن پورا کریں، تب بند ہوگا۔\n⬇️ بالکل مفت، تازہ ایپ یہاں سے ڈاؤن لوڈ کریں (پہلے سے لگی ہو تو ڈیلیٹ نہ کریں، نئی اسی کے اوپر لگ جائے گی):\nhttps://github.com/pbtcodelabs-pbt/pbtcodelabs-pbt.github.io/releases/download/apk-missionalarm/MissionAlarm.apk";
   final Runnable tick=new Runnable(){ public void run(){ if(soon!=null) soon.setText(soonText()); ui.postDelayed(this,10000); }};
   public void onCreate(Bundle b){ super.onCreate(b); getWindow().setBackgroundDrawable(new Sky(getResources().getDisplayMetrics().density,.22f)); requestPermissions(NEED,9); screen=this::home;
     if(b!=null && b.getString("d")!=null) try{ d=new JSONObject(b.getString("d")); if(b.getBoolean("form")) screen=this::form; }catch(JSONException e){}
