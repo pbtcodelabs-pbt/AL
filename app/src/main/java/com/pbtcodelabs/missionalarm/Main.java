@@ -67,7 +67,7 @@ public class Main extends Activity {
   }
   /* one slim card: bold time, mission, edit, delete, on/off; below it one line of text. The right padding keeps the time clear of the edge buttons (Rail) */
   void alarmCard(LinearLayout l,JSONObject o){
-    int id=o.optInt("id"), kd=Arrays.asList(KIND).indexOf(Store.kind(o)); boolean on=Store.on(o); LinearLayout k=Ui.card(l,false), r=Ui.row(k); k.setLayoutParams(Ui.lp(this,-1,-2,0,-6,4,-6,4)); k.setPaddingRelative(Ui.dp(this,28),Ui.dp(this,4),Ui.dp(this,8),Ui.dp(this,8)); k.setOnClickListener(v->edit(o,false));
+    int id=o.optInt("id"), kd=Arrays.asList(KIND).indexOf(Store.kind(o)); boolean on=Store.on(o); LinearLayout k=Ui.card(l,false), r=Ui.row(k); k.setLayoutParams(Ui.lp(this,-1,-2,0,0,4,0,4)); k.setPaddingRelative(Ui.dp(this,28),Ui.dp(this,4),Ui.dp(this,8),Ui.dp(this,8)); k.setOnClickListener(v->edit(o,false));
     TextView t=Ui.text(r,Ui.clock(o.optInt("h"),o.optInt("m")),26,Ui.INK); Ui.clockFont(t,26); t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); t.setMaxLines(1); t.setTextDirection(View.TEXT_DIRECTION_LTR); t.setGravity(Gravity.RIGHT); t.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
     SpannableString z=new SpannableString(t.getText()); z.setSpan(new android.text.style.RelativeSizeSpan(.5f),z.length()-2,z.length(),0); t.setText(z);
     small(r,KICON[Math.max(0,kd)],"مشن بدلیں",Ui.ACC,()->edit(o,true)); small(r,R.drawable.i_edit,"بدلیں",Ui.ACC,()->edit(o,false));
@@ -75,7 +75,7 @@ public class Main extends Activity {
     Ui.flip(r,on,"الارم آن یا آف",x->{ try{ o.put("on",x); }catch(JSONException e){} Store.put(this,"l",o); plan(o); home(); });
     String nm=o.optString("name"); TextView a=Ui.text(k,(nm.isEmpty()?"":nm+"، ")+days(o)+"، "+what(o),14,Ui.DIM); a.setMaxLines(1); a.setEllipsize(TextUtils.TruncateAt.END); a.setLayoutParams(new LinearLayout.LayoutParams(-1,-2)); if(!on){ t.setAlpha(.45f); a.setAlpha(.6f); }
   }
-  void small(LinearLayout r,int icon,String what,int color,Runnable f){ ImageView v=Ui.icon(r,icon,what,color,f); int p=Ui.dp(this,12); v.setPadding(p,p,p,p); v.setBackground(new android.graphics.drawable.InsetDrawable(Ui.press(this,Ui.SOFT,0,20),Ui.dp(this,3))); }
+  void small(LinearLayout r,int icon,String what,int color,Runnable f){ ImageView v=Ui.icon(r,icon,what,color,f); int p=Ui.dp(this,12); v.setBackground(new android.graphics.drawable.InsetDrawable(Ui.press(this,Ui.SOFT,0,20),Ui.dp(this,3))); v.setPadding(p,p,p,p); /* after the background, which sets its own */ }
   boolean toMission; /* opened from the mission button: the page starts at the mission */
   void edit(JSONObject o,boolean mission){ try{ d=new JSONObject(o.toString()); }catch(JSONException e){ return; } put("kind",Store.kind(o)); if(o.optInt("times")==0) put("times",10); if(o.optString("say").isEmpty()) put("say",SAY[0]); toMission=mission; go(this::form); }
   boolean plan(JSONObject o){ boolean ok=Store.schedule(this,o); if(!ok) say("فون نے الارم کی اجازت نہیں دی، اوپر ڈھال کے نشان سے اجازتیں دیکھیں"); return ok; }

@@ -30,7 +30,7 @@ for c in [f'appops set {P} SYSTEM_ALERT_WINDOW allow',f'appops set {P} USE_FULL_
 now=datetime.datetime.fromisoformat(sh('date +%Y-%m-%dT%H:%M:%S').strip()); say('device',now)
 A=[dict(id=1,h=5,m=15,on=True,times=33,kind='t',say='سبحان اللہ',name='فجر',rise=True,again=True),
  dict(id=2,h=7,m=0,on=True,times=10,kind='v',voice=71,snd=81,rep=1,days=62),
- dict(id=3,h=14,m=30,on=False,times=3,kind='q',rep=0,name='قیلولہ'),
+ dict(id=3,h=12,m=45,on=False,times=3,kind='q',rep=0,name='قیلولہ'),
  dict(id=4,h=(now.hour-1)%24,m=0,on=True,times=5,kind='q',rep=2),
  dict(id=5,h=6,m=5,on=True,times=5,kind='q',rep=1,days=1<<((now.isoweekday())%7))]
 seed(A); start(); shot('02_home')
