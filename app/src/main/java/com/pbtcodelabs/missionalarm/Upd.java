@@ -69,7 +69,7 @@ public class Upd extends BroadcastReceiver {
     if(state!=NONE && info!=null){
       LinearLayout k=box(m,l), r=Ui.row(k); r.setMinimumHeight(Ui.dp(m,38)); Ui.pic(r,R.drawable.i_down,Ui.ACC,20); words(r,state==LOADING?"اپڈیٹ آ رہی ہے":state==PUTTING?"اپڈیٹ لگ رہی ہے":"نئی اپڈیٹ",info.optString("v"));
       if(state==LOADING){ pc=Ui.text(r,done+"%",14,Ui.ACC); pc.setTypeface(Typeface.DEFAULT_BOLD); pc.setTextSize(14); pc.setPadding(0,0,0,0); pc.setLayoutParams(Ui.lp(m,-2,-2,0,4,0,4,0)); }
-      else if(state!=PUTTING) small(r,state==OFFER?"اپڈیٹ کریں ("+Math.max(1,Math.round(info.optLong("size")/1048576f))+" MB)":"اپڈیٹ کریں",()->press(m));
+      else if(state!=PUTTING) small(r,state==OFFER?"اپڈیٹ کریں \u2066("+Math.max(1,Math.round(info.optLong("size")/1048576f))+" MB)\u2069":"اپڈیٹ کریں",()->press(m));
       if(state==LOADING || state==PUTTING){ LinearLayout t=new LinearLayout(m); t.setWeightSum(100); t.setBackground(Ui.shape(m,Ui.SOFT,0,2)); k.addView(t,Ui.lp(m,-1,Ui.dp(m,4),0,0,1,0,3)); bar=new View(m); bar.setBackground(Ui.shape(m,Ui.ACC,0,2)); t.addView(bar,new LinearLayout.LayoutParams(0,-1,state==PUTTING?100:done)); }
       lines(k,news(info.optString("news"),num(now),num(info.optString("v")))); return; }
     boolean fresh=!seen.equals(now); if(!fresh && !open) return;

@@ -7,7 +7,7 @@ class Hd(http.server.BaseHTTPRequestHandler):
   def do_GET(s):
     b=json.dumps(info).encode() if s.path.endswith('.json') else B[:-9]+b'x'*9 if BAD[0] else B; s.send_response(200); s.send_header('Content-Length',str(len(b))); s.end_headers()
     try:
-      for i in range(0,len(b),len(b)//40+1): s.wfile.write(b[i:i+len(b)//40+1]); time.sleep(.25 if len(b)>99999 and not BAD[0] else 0)
+      for i in range(0,len(b),len(b)//40+1): s.wfile.write(b[i:i+len(b)//40+1]); time.sleep(.6 if len(b)>99999 and not BAD[0] else 0)
     except OSError: pass
 threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1',8099),Hd).serve_forever,daemon=True).start(); sp.run(['adb','reverse','tcp:8099','tcp:8099'])
 words=lambda: [n[0] for n in nodes() if n[0]]
@@ -17,13 +17,12 @@ seed(A); start(); shot('70_after_old_update'); say('old user sees news:',words()
 BAD[0]=True; seed(A,S+'<string name="seen">%s</string>'%ver()[0]); start(); time.sleep(5); say('broken file refused:',[w for w in words() if 'اپڈیٹ' in w],sh(f'run-as {P} ls cache').split()); shot('71_broken')
 BAD[0]=False; seed(A,S+'<string name="seen">%s</string>'%ver()[0]); start(); 
 if any('MB' in w for w in words()): say('metered: offered'); shot('71_offer'); tap('اپڈیٹ کریں',wait=2)
-shot('72_loading'); say('loading:',words()[:10]); time.sleep(14); shot('73_ready'); say('ready:',words()[:10]); w0=ver()
+shot('72_loading'); say('loading:',words()[:10]); time.sleep(28); shot('73_ready'); say('ready:',words()[:10]); w0=ver()
 if 'MB' not in str(words()) and ver()==w0 and top()=='.Main': tap('اپڈیٹ کریں',wait=4)
 shot('74_installing'); say('asks:',top(),words()[:8])
 for t in ['Settings','Allow from this source','Update','Install']:
   if any(n[0]==t for n in nodes()):
     tap(t,wait=3); shot('74_'+t.split()[0]); say(t,top())
-    if t.startswith('Allow'): sh('input keyevent 4'); time.sleep(3); shot('74_back'); tap('Update',wait=3)
 time.sleep(12); say('version now',ver(),'top',top()); shot('75_after'); say('after:',words()[:10])
 if top()!='.Main': sh(f'am start -n {P}/.Main'); time.sleep(4); shot('75_opened'); say('opened by hand:',words()[:10])
 p=prefs(); say('alarms kept:',html.unescape(p).count('"rep"'),'next kept:',len(re.findall(r'name="next',p)),'scheduled:','missionalarm' in sh('dumpsys alarm')); tap('ٹھیک ہے'); shot('76_closed'); say('news closed:',re.findall(r'name="seen">([^<]*)',prefs()))
