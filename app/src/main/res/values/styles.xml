@@ -1,12 +1,14 @@
 <resources>
-  <color name="night">#0C1230</color>
-  <color name="dawn">#FFC271</color>
-  <style name="App" parent="@android:style/Theme.Material.NoActionBar">
-    <item name="android:windowBackground">@color/night</item>
+  <color name="night">#0C1230</color> <!-- صرف ایپ کا آئیکن -->
+  <color name="day">#E6F1FB</color>
+  <color name="accent">#0B5F9E</color>
+  <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/day</item>
+    <item name="android:windowLightStatusBar">true</item>
     <item name="android:statusBarColor">@android:color/transparent</item>
-    <item name="android:navigationBarColor">@color/night</item>
-    <item name="android:colorAccent">@color/dawn</item>
-    <item name="android:colorControlNormal">@color/dawn</item>
+    <item name="android:navigationBarColor">@color/day</item>
+    <item name="android:colorAccent">@color/accent</item>
+    <item name="android:colorControlNormal">@color/accent</item>
     <item name="android:alertDialogTheme">@style/Ask</item>
   </style>
   <style name="Hub" parent="App">
@@ -15,8 +17,8 @@
     <item name="android:backgroundDimEnabled">true</item>
     <item name="android:backgroundDimAmount">0.5</item>
   </style>
-  <style name="Ask" parent="@android:style/Theme.Material.Dialog.Alert">
+  <style name="Ask" parent="@android:style/Theme.Material.Light.Dialog.Alert">
     <item name="android:windowBackground">@drawable/dialog</item>
-    <item name="android:colorAccent">@color/dawn</item>
+    <item name="android:colorAccent">@color/accent</item>
   </style>
 </resources>

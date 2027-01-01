@@ -30,7 +30,7 @@ for c in [f'appops set {P} SYSTEM_ALERT_WINDOW allow',f'appops set {P} USE_FULL_
 now=datetime.datetime.fromisoformat(sh('date +%Y-%m-%dT%H:%M:%S').strip()); say('device',now)
 A=[dict(id=1,h=5,m=15,on=True,times=33,kind='t',say='سبحان اللہ',name='فجر',rise=True,again=True),
  dict(id=2,h=7,m=0,on=True,times=10,kind='v',voice=71,snd=81,rep=1,days=62),
- dict(id=3,h=14,m=30,on=False,times=3,kind='q',rep=0,name='قیلولہ'),
+ dict(id=3,h=12,m=45,on=False,times=3,kind='q',rep=0,name='قیلولہ'),
  dict(id=4,h=(now.hour-1)%24,m=0,on=True,times=5,kind='q',rep=2),
  dict(id=5,h=6,m=5,on=True,times=5,kind='q',rep=1,days=1<<((now.isoweekday())%7))]
 seed(A); start(); shot('02_home')
@@ -47,7 +47,7 @@ tap('HELP',wait=25); say('processes:',sh('ps -A -o PID,NAME | grep missionalarm'
 sh(f'run-as {P} kill -9 {web}'); time.sleep(2); say('web killed, main alive:',sh(f'pidof {P}').strip()==main!='',top())
 if 'Hub' in top(): sh('input keyevent 4'); time.sleep(1.5); say('back 2:',top())
 start(); tap('آوازیں'); say('buttons on other tab:',[n[1] for n in nodes() if n[1] in('Share','Other Apps','HELP')]); tap('الارم')
-swipe(); shot('03_home2')
+tap('مشن بدلیں'); shot('03_mission'); sh('input keyevent 4'); time.sleep(1); swipe(); shot('03_home2')
 tap('اجازتیں'); shot('04_perms'); sh('input keyevent 4'); time.sleep(1)
 tap('نیا الارم'); shot('05_form'); tap('خاص دن'); shot('06_form_days'); tap('جمعہ'); swipe(); shot('07_form_mid'); swipe(); shot('08_form_end')
 tap('حساب'); shot('09_form_sums'); tap('الارم محفوظ کریں'); time.sleep(1); shot('10_saved'); say('saved',re.findall(r'"name="l">.*?</string>',prefs()) or html.unescape(prefs())[:1500])
@@ -57,7 +57,7 @@ tap('تصویر کھینچیں',wait=4); shot('14_shoot'); tap('تصویر لی�
 tap('آوازیں'); tap('نئی آواز ریکارڈ کریں'); shot('17_newvoice'); sh('input keyevent 4')
 # real alarm through the test button of the one-time alarm, screen off
 one=[dict(id=9,h=(now.hour+3)%24,m=0,on=True,times=3,kind='q',rep=2,name='فجر',rise=True,again=True)]
-seed(one); start(); tap('آزمائیں'); sh('input keyevent 223'); time.sleep(20); say('after test top:',top()); shot('20_ring_sums')
+seed(one); start(); tap('بدلیں'); shot('19_edit'); tap('آزمائیں'); sh('input keyevent 223'); time.sleep(20); say('after test top:',top()); shot('20_ring_sums')
 W,H=map(int,re.findall(r'(\d+)x(\d+)',sh('wm size'))[-1]); mid=int(H*.47)
 sh(f'input tap {W//2} {mid}'); time.sleep(1.5); shot('21_quiz')
 for k in range(12):
