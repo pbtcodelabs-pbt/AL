@@ -4,8 +4,15 @@ P='com.pbtcodelabs.missionalarm'; os.makedirs('out',exist_ok=True); log=open('ou
 def sh(c): return sp.run(['adb','shell',c],capture_output=True,text=True).stdout
 def say(*a): print(*a,flush=True); print(*a,file=log,flush=True)
 def shot(n): open(f'out/{n}.png','wb').write(sp.run(['adb','exec-out','screencap','-p'],capture_output=True).stdout)
+def ui():   # نقلی فون کے لانچر کا «isn't responding» ڈبہ سامنے ہو تو ہٹا کر دوبارہ
+  for _ in range(4):
+    sh('uiautomator dump /sdcard/u.xml'); x=html.unescape(sh('cat /sdcard/u.xml'))
+    m=re.search(r'<node [^>]*?text="Wait"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)
+    if not m: return x
+    say('system dialog closed:',re.findall(r'text="([^"]*responding)"',x)); a,b,c,d=map(int,m.groups()); sh(f'input tap {(a+c)//2} {(b+d)//2}'); time.sleep(3)
+  return x
 def tap(t):
-  sh('uiautomator dump /sdcard/u.xml'); x=html.unescape(sh('cat /sdcard/u.xml'))
+  x=ui()
   m=re.search(r'<node [^>]*?(?:text|content-desc)="[^"]*'+t+r'[^"]*"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)
   if not m: say('NOT FOUND',t); return
   a,b,c,d=map(int,m.groups()); sh(f'input tap {(a+c)//2} {(b+d)//2}'); time.sleep(2)
@@ -13,10 +20,11 @@ r=sp.run(['adb','install','-g','public.apk'],capture_output=True,text=True); say
 say(sh(f'dumpsys package {P} | grep -E "versionCode|versionName"'),'debuggable' if 'DEBUGGABLE' in sh(f'dumpsys package {P} | grep -i flags') else 'not debuggable')
 sh('settings put global hide_error_dialogs 1'); time.sleep(20); sh(f'am start -n {P}/.Main'); time.sleep(5); shot('1_open')
 tap('نیا الارم'); shot('2_form'); tap('الارم محفوظ کریں'); shot('3_saved')
+say('alarm set in old:','missionalarm' in sh('dumpsys alarm'))
 if os.path.exists('newer.apk'):   # پرانی کے اوپر نئی: لگے، اور محفوظ الارم باقی رہے
   r=sp.run(['adb','install','-r','newer.apk'],capture_output=True,text=True); say('OVER install',r.stdout,r.stderr[-300:])
   say(sh(f'dumpsys package {P} | grep -E "versionCode|versionName"')); time.sleep(4); say('alarm kept before open:','missionalarm' in sh('dumpsys alarm'))
-  sh(f'am start -n {P}/.Main'); time.sleep(5); shot('3_after_update'); say('alarm card kept:','بدلیں' in (sh('uiautomator dump /sdcard/u.xml') and html.unescape(sh('cat /sdcard/u.xml'))))
+  sh(f'am start -n {P}/.Main'); time.sleep(5); ui(); shot('3_after_update'); say('alarm card kept:','بدلیں' in ui())
 def top(): return (re.findall(r'topResumedActivity=.*?/(\S+)',sh('dumpsys activity activities')) or ['?'])[0]
 def pid(): return sh(f'pidof {P}').strip()
 sp.run(['adb','logcat','-c'])
