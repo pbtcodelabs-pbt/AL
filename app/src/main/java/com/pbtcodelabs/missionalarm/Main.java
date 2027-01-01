@@ -71,17 +71,16 @@ public class Main extends Activity {
   }
   /* one slim card: bold time with one line of text under it, then mission, edit, delete, on/off. The right padding keeps the time clear of the edge buttons (Rail) */
   void alarmCard(LinearLayout l,JSONObject o){
-    int id=o.optInt("id"), kd=Arrays.asList(KIND).indexOf(Store.kind(o)); boolean on=Store.on(o); LinearLayout k=Ui.card(l,false), r=Ui.row(k), w=new LinearLayout(this); k.setLayoutParams(Ui.lp(this,-1,-2,0,0,3,0,3)); k.setPaddingRelative(Ui.dp(this,26),Ui.dp(this,3),Ui.dp(this,6),Ui.dp(this,5)); k.setOnClickListener(v->edit(o,false)); w.setOrientation(1); r.addView(w,new LinearLayout.LayoutParams(0,-2,1));
+    int id=o.optInt("id"), kd=Arrays.asList(KIND).indexOf(Store.kind(o)); boolean on=Store.on(o); LinearLayout k=Ui.card(l,false), r=Ui.row(k), w=new LinearLayout(this); k.setLayoutParams(Ui.lp(this,-1,-2,0,0,3,0,3)); k.setPaddingRelative(Ui.dp(this,26),Ui.dp(this,3),Ui.dp(this,6),Ui.dp(this,5)); k.setOnClickListener(v->edit(o)); w.setOrientation(1); r.addView(w,new LinearLayout.LayoutParams(0,-2,1));
     TextView t=Ui.text(w,Ui.clock(o.optInt("h"),o.optInt("m")),23,Ui.INK); Ui.clockFont(t,23); t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); t.setMaxLines(1); t.setTextDirection(View.TEXT_DIRECTION_LTR); t.setGravity(Gravity.RIGHT); t.setLayoutParams(new LinearLayout.LayoutParams(-1,-2));
     SpannableString z=new SpannableString(t.getText()); z.setSpan(new android.text.style.RelativeSizeSpan(.5f),z.length()-2,z.length(),0); t.setText(z);
     String nm=o.optString("name"); TextView a=Ui.text(w,(nm.isEmpty()?"":nm+"، ")+days(o)+"، "+what(o),12,Ui.DIM); a.setMaxLines(1); a.setEllipsize(TextUtils.TruncateAt.END); a.setPadding(0,a.getPaddingTop()/2,0,0); a.setLayoutParams(new LinearLayout.LayoutParams(-1,-2)); if(!on){ t.setAlpha(.45f); a.setAlpha(.6f); }
-    small(r,KICON[Math.max(0,kd)],"مشن بدلیں",Ui.ACC,()->edit(o,true)); small(r,R.drawable.i_edit,"بدلیں",Ui.ACC,()->edit(o,false));
+    small(r,KICON[Math.max(0,kd)],"مشن بدلیں",Ui.ACC,()->edit(o)); small(r,R.drawable.i_edit,"بدلیں",Ui.ACC,()->edit(o));
     small(r,R.drawable.i_trash,"حذف",Ui.RED,()->ask("یہ الارم حذف کریں؟",()->{ Store.cancel(this,id); Store.remove(this,"l",id); Store.file(this,"sound",id).delete(); home(); }));
     Ui.flip(r,on,"الارم آن یا آف",x->{ try{ o.put("on",x); }catch(JSONException e){} Store.put(this,"l",o); plan(o); home(); });
   }
   ImageView small(LinearLayout r,int icon,String what,int color,Runnable f){ ImageView v=Ui.icon(r,icon,what,color,f); int p=Ui.dp(this,10); v.setBackground(new android.graphics.drawable.InsetDrawable(Ui.press(this,Ui.SOFT,0,20),Ui.dp(this,3))); v.setPadding(p,p,p,p); v.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this,40),Ui.dp(this,40))); /* after the background, which sets its own */ return v; }
-  boolean toMission; /* opened from the mission button: the page starts at the mission */
-  void edit(JSONObject o,boolean mission){ try{ d=new JSONObject(o.toString()); }catch(JSONException e){ return; } put("kind",Store.kind(o)); if(o.optInt("times")==0) put("times",10); if(o.optString("say").isEmpty()) put("say",SAY[0]); toMission=mission; go(this::form); }
+  void edit(JSONObject o){ try{ d=new JSONObject(o.toString()); }catch(JSONException e){ return; } put("kind",Store.kind(o)); if(o.optInt("times")==0) put("times",10); if(o.optString("say").isEmpty()) put("say",SAY[0]); go(this::form); }
   boolean plan(JSONObject o){ boolean ok=Store.schedule(this,o); if(!ok) say("فون نے الارم کی اجازت نہیں دی، اوپر ڈھال کے نشان سے اجازتیں دیکھیں"); return ok; }
   static String days(JSONObject o){ int r=o.optInt("rep"), m=o.optInt("days")&127; if(r==Store.ONCE) return "صرف ایک بار"; if(r!=Store.DAYS || m==127 || m==0) return "روزانہ"; int from=-1, to=-1, n=0; for(int i=0;i<7;i++) if((m>>DAY[i]&1)==1){ if(from<0) from=i; to=i; n++; } if(n>2 && to-from==n-1) return DAYS[from]+" تا "+DAYS[to];
     StringBuilder s=new StringBuilder(); for(int i=0;i<7;i++) if((m>>DAY[i]&1)==1) s.append(s.length()>0?"، ":"").append(DAYS[i]); return s.toString(); }
@@ -120,38 +119,36 @@ public class Main extends Activity {
   /* ---------- one alarm ---------- */
   NumberPicker wheel(LinearLayout l,String[] v,int at,NumberPicker.OnValueChangeListener f){
     NumberPicker n=new NumberPicker(this); n.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS); n.setMinValue(0); n.setMaxValue(v.length-1); n.setDisplayedValues(v); n.setValue(at); n.setWrapSelectorWheel(v.length>2);
-    if(Build.VERSION.SDK_INT>=29){ n.setTextColor(Ui.INK); n.setTextSize(Ui.dp(this,28)); n.setSelectionDividerHeight(Ui.dp(this,1)); } n.setOnValueChangedListener((x,o,w)->{ f.onValueChange(x,o,w); if(soon!=null) soon.setText(soonText()); }); l.addView(n,Ui.lp(this,Ui.dp(this,76),Ui.dp(this,150),0,6,0,6,0)); return n;
+    if(Build.VERSION.SDK_INT>=29){ n.setTextColor(Ui.INK); n.setTextSize(Ui.dp(this,24)); n.setSelectionDividerHeight(0); } n.setOnValueChangedListener((x,o,w)->{ f.onValueChange(x,o,w); if(soon!=null) soon.setText(soonText()); }); l.addView(n,new LinearLayout.LayoutParams(Ui.dp(this,72),Ui.dp(this,108))); return n;
   }
+  /* the whole alarm in one card that fits one screen without scrolling: every setting is one thin line */
   void form(){
-    String kd=Store.kind(d); boolean photo=kd.equals("p"), sums=kd.equals("q"); int id=d.optInt("id"), rep=d.optInt("rep"); LinearLayout l=page(id==0?"نیا الارم":"الارم بدلیں",-1,this::home);
-    LinearLayout k=Ui.card(l,false), w=Ui.row(k); w.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); w.setGravity(Gravity.CENTER); k.setClickable(false);
+    String kd=Store.kind(d); boolean sums=kd.equals("q"); int id=d.optInt("id"), rep=d.optInt("rep"); LinearLayout l=page(id==0?"نیا الارم":"الارم بدلیں",-1,this::home); l.setPadding(l.getPaddingLeft(),0,l.getPaddingRight(),0);
+    LinearLayout k=Ui.card(l,false), w=Ui.row(k); k.setClickable(false); k.setPadding(Ui.dp(this,12),Ui.dp(this,4),Ui.dp(this,12),Ui.dp(this,4)); k.setLayoutParams(Ui.lp(this,-1,-2,0,0,2,0,2)); w.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); w.setGravity(Gravity.CENTER); w.setBackground(new android.graphics.drawable.InsetDrawable(Ui.shape(this,Ui.SOFT,0,12),0,Ui.dp(this,36),0,Ui.dp(this,36))); w.setPadding(0,0,0,0);
     String[] hs=new String[12], ms=new String[60]; for(int i=0;i<12;i++) hs[i]=String.valueOf(i==0?12:i); for(int i=0;i<60;i++) ms[i]=(i<10?"0":"")+i; int h=d.optInt("h");
     wheel(w,hs,h%12,(n,o,v)->put("h",d.optInt("h")/12*12+v)); wheel(w,ms,d.optInt("m"),(n,o,v)->put("m",v)); wheel(w,new String[]{"AM","PM"},h/12,(n,o,v)->put("h",d.optInt("h")%12+12*v));
-    TextView t=Ui.text(k,"",16,Ui.ACC); t.setGravity(Gravity.CENTER); t.setText(soonText()); soon=t;
+    TextView t=Ui.text(k,"",13,Ui.ACC); t.setGravity(Gravity.CENTER); t.setPadding(0,t.getPaddingTop()/2,0,0); t.setLayoutParams(Ui.lp(this,-1,-2,0,0,0,0,5)); t.setText(soonText()); soon=t;
 
-    Ui.head(l,"کب بجے؟"); Ui.chips(l,REP,rep,i->{ put("rep",i); if(i==Store.DAYS && d.optInt("days")==0) put("days",62); form(); });
-    if(rep==Store.DAYS){ Ui.Flow f=Ui.flow(l); int m=d.optInt("days"); for(int i=0;i<7;i++){ int bit=1<<DAY[i]; Ui.chip(f,DAYS[i],(m&bit)!=0,()->{ put("days",m^bit); form(); }); } }
+    LinearLayout r=Ui.seg(k); for(int i=0;i<3;i++){ int x=i; Ui.cell(r,0,REP[i],i==rep,()->{ put("rep",x); if(x==Store.DAYS && d.optInt("days")==0) put("days",62); form(); }); }
+    if(rep==Store.DAYS){ LinearLayout f=Ui.seg(k); int m=d.optInt("days"); for(int i=0;i<7;i++){ int bit=1<<DAY[i]; Ui.cell(f,0,DAYS[i],(m&bit)!=0,()->{ put("days",m^bit); form(); }); } }
+    TextView q=Ui.text(k,"بند کرنے کا مشن",12,Ui.DIM); q.setPadding(0,q.getPaddingTop()/2,0,0); q.setLayoutParams(Ui.lp(this,-1,-2,0,4,2,4,0));
+    LinearLayout z=Ui.seg(k); for(int i=0;i<4;i++){ String to=KIND[i]; Ui.cell(z,KICON[i],KINDS[i],kd.equals(to),()->{ if(to.equals("q")!=sums) put("times",to.equals("q")?3:10); put("kind",to); form(); }); }
 
-    TextView mh=Ui.head(l,"بند کرنے کا مشن"); if(toMission){ toMission=false; ScrollView sv=scroll; sv.post(()->sv.scrollTo(0,mh.getTop())); }
-    LinearLayout r=Ui.row(l); r.setPadding(0,Ui.dp(this,4),0,Ui.dp(this,4)); for(int i=0;i<4;i++){ String to=KIND[i]; tile(r,KICON[i],KINDS[i],kd.equals(to),()->{ if(to.equals("q")!=sums) put("times",to.equals("q")?3:10); put("kind",to); form(); }); }
-    Ui.text(l,photo?"محفوظ کی ہوئی چیز کی دوبارہ تصویر لیں":sums?"آسان جمع تفریق، چار جوابوں میں سے درست دبائیں":kd.equals("t")?"پڑھیں اور دائرہ دبائیں، کوئی بھی پڑھ سکتا ہے":"صرف آپ کی ریکارڈ کی ہوئی آواز گنی جائے گی",14,Ui.DIM);
-    if(kd.equals("t")){ Ui.Flow f=Ui.flow(l); for(String s:SAY) Ui.chip(f,s,s.equals(d.optString("say")),()->{ put("say",s); form(); }); }
-    if(photo){ JSONArray p=d.optJSONArray("photos"); int n=p==null?0:p.length(); Ui.line(Ui.card(l,false),R.drawable.i_image,n==0?"تصویر چنیں":n+" تصویریں چنی ہیں",n==0?"محفوظ تصویر یا نئی کھینچیں":"بدلنے کے لیے دبائیں",Ui.ACC,()->go(()->photos(true))); }
-    else {
-      JSONObject v=Store.get(this,"v",d.optInt("voice")); if(kd.equals("v")) Ui.line(Ui.card(l,false),R.drawable.i_mic,v==null?"آواز چنیں":v.optString("name"),v==null?"محفوظ آواز یا نئی ریکارڈ کریں":"بدلنے کے لیے دبائیں",Ui.ACC,()->go(()->voices(true)));
-      int top=sums?20:100; int[] set=sums?SUMS:COUNTS; LinearLayout c=Ui.card(l,false); c.setClickable(false); Runnable[] draw={null};
-      draw[0]=()->{ c.removeAllViews(); int n=d.optInt("times"), at=-1; String[] names=new String[5]; for(int i=0;i<5;i++){ names[i]=String.valueOf(set[i]); if(set[i]==n) at=i; }
-        LinearLayout q=Ui.row(c); Ui.icon(q,R.drawable.i_minus,"کم",Ui.INK,()->{ put("times",Math.max(1,n-1)); draw[0].run(); });
-        TextView num=Ui.text(q,n+(sums?" سوال":" بار"),20,Ui.INK); num.setGravity(Gravity.CENTER); num.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
-        Ui.icon(q,R.drawable.i_plus,"زیادہ",Ui.INK,()->{ put("times",Math.min(top,n+1)); draw[0].run(); }); Ui.chips(c,names,at,i->{ put("times",set[i]); draw[0].run(); }); }; draw[0].run(); }
+    /* the mission's own line: what, and how many times */
+    LinearLayout c=Ui.row(k), what=new LinearLayout(this); c.setMinimumHeight(Ui.dp(this,42)); what.setGravity(Gravity.CENTER_VERTICAL); c.addView(what,new LinearLayout.LayoutParams(0,-2,1));
+    if(kd.equals("t")) Ui.pick(what,d.optString("say"),at->Ui.drop(at,SAY,d.optString("say"),i->{ put("say",SAY[i]); form(); }));
+    else if(sums){ TextView e=Ui.text(what,"آسان جمع تفریق",13,Ui.DIM); e.setMaxLines(1); }
+    else if(kd.equals("v")){ JSONObject v=Store.get(this,"v",d.optInt("voice")); Ui.pick(what,v==null?"آواز چنیں":v.optString("name"),at->go(()->voices(true))); }
+    else { JSONArray p=d.optJSONArray("photos"); int n=p==null?0:p.length(); Ui.pick(what,n==0?"تصویر چنیں":n+" تصویریں چنی ہیں",at->go(()->photos(true))); }
+    if(!kd.equals("p")){ int top=sums?20:100; int[] set=sums?SUMS:COUNTS; String unit=sums?" سوال":" بار"; String[] names=new String[set.length]; for(int i=0;i<set.length;i++) names[i]=set[i]+unit; TextView[] num={null}; java.util.function.IntConsumer put=n->{ put("times",Math.max(1,Math.min(top,n))); num[0].setText(d.optInt("times")+unit); };
+      small(c,R.drawable.i_minus,"کم",Ui.ACC,()->put.accept(d.optInt("times")-1)); num[0]=Ui.pick(c,d.optInt("times")+unit,at->Ui.drop(at,names,d.optInt("times")+unit,i->put.accept(set[i]))); num[0].setGravity(Gravity.CENTER); num[0].setMinWidth(Ui.dp(this,50)); small(c,R.drawable.i_plus,"زیادہ",Ui.ACC,()->put.accept(d.optInt("times")+1)); }
 
-    Ui.head(l,"مزید"); LinearLayout g=Ui.card(l,false); g.setClickable(false); Ui.line(g,R.drawable.i_music,"ٹون",tone(d.optInt("snd")),Ui.ACC,()->go(()->tones(true)));
-    Ui.toggle(g,R.drawable.i_rise,"آہستہ سے تیز","ایک منٹ میں آواز پوری ہو گی",d.optBoolean("rise"),on->put("rise",on));
-    Ui.toggle(g,R.drawable.i_sun,"دوبارہ جانچ","5 منٹ بعد پوچھیں: جاگ رہے ہیں؟",d.optBoolean("again"),on->put("again",on));
-    EditText e=field(d.optString("name"),"الارم کا نام، مثلاً: فجر"); l.addView(e,Ui.lp(this,-1,-2,0,0,8,0,8)); e.addTextChangedListener(new TextWatcher(){ public void beforeTextChanged(CharSequence s,int a,int b,int c){} public void onTextChanged(CharSequence s,int a,int b,int c){} public void afterTextChanged(Editable s){ put("name",s.toString()); } });
+    LinearLayout g=Ui.thin(k,R.drawable.i_music,"ٹون",tone(d.optInt("snd"))); Ui.pic(g,R.drawable.i_go,Ui.DIM,16); g.setOnClickListener(v->go(()->tones(true)));
+    Ui.toggle(k,R.drawable.i_rise,"آہستہ سے تیز","ایک منٹ میں پوری آواز",d.optBoolean("rise"),on->put("rise",on));
+    Ui.toggle(k,R.drawable.i_sun,"دوبارہ جانچ","5 منٹ بعد: جاگ رہے ہیں؟",d.optBoolean("again"),on->put("again",on));
+    LinearLayout y=Ui.thin(k,R.drawable.i_edit,null,null); EditText e=field(d.optString("name"),"الارم کا نام، مثلاً: فجر"); e.setTextSize(14*Ui.K); e.setMinHeight(0); e.setBackground(null); e.setPadding(0,0,0,0); y.addView(e,Ui.lp(this,0,Ui.dp(this,42),1,10,0,10,0)); e.addTextChangedListener(new TextWatcher(){ public void beforeTextChanged(CharSequence s,int a,int b,int c){} public void onTextChanged(CharSequence s,int a,int b,int c){} public void afterTextChanged(Editable s){ put("name",s.toString()); } });
     Ui.main(foot(),R.drawable.i_check,"الارم محفوظ کریں",()->set(false)); if(id!=0) Ui.side(foot(),R.drawable.i_bell,"آزمائیں",()->set(true));
   }
-  void tile(LinearLayout r,int icon,String s,boolean on,Runnable f){ LinearLayout b=new LinearLayout(this); b.setOrientation(1); b.setGravity(Gravity.CENTER); b.setBackground(on?Ui.press(this,Ui.ACC,0,16):Ui.press(this,Ui.CARD,Ui.LINE,16)); b.setSelected(on); b.setContentDescription(s); b.setOnClickListener(v->f.run()); r.addView(b,Ui.lp(this,0,Ui.dp(this,84),1,3,0,3,0)); int c=on?Ui.WHITE:Ui.INK; Ui.pic(b,icon,c,26); TextView t=Ui.text(b,s,13,c); t.setGravity(Gravity.CENTER); t.setMaxLines(1); t.setLayoutParams(new LinearLayout.LayoutParams(-1,-2)); }
   /* test: save, then ring in 15 seconds */
   void set(boolean test){
     String kd=Store.kind(d); boolean photo=kd.equals("p"); JSONArray p=d.optJSONArray("photos");
@@ -168,15 +165,11 @@ public class Main extends Activity {
   void voices(boolean choose){
     LinearLayout l=page(choose?"آواز چنیں":"میری آوازیں",choose?-1:1,choose?this::form:this::home); JSONArray a=Store.list(this,"v");
     if(a.length()==0) empty(l,R.drawable.i_mic,"ابھی کوئی آواز محفوظ نہیں\nایک جملہ تین بار ریکارڈ کریں"); else Ui.text(l,"ایک آواز جتنے الارم میں چاہیں لگائیں",15,Ui.DIM);
-    for(int i=0;i<a.length();i++){ JSONObject o=a.optJSONObject(i); int id=o.optInt("id"); boolean mine=choose && d.optInt("voice")==id; LinearLayout k=item(l,R.drawable.i_mic,o.optString("name"),mine,choose?()->{ put("voice",id); go(this::form); }:()->rename("v",id));
-      LinearLayout b=Ui.row(k); Ui.pill(b,R.drawable.i_play,"سنیں",Ui.INK,()->hear(Uri.fromFile(Store.file(this,"wav",id)))); Ui.pill(b,R.drawable.i_check,"آزمائیں",Ui.INK,()->go(()->tryVoice(id,choose))); Ui.gap(b);
-      if(!choose) tools(b,"v",id,"آواز",()->{ Store.file(this,"tpl",id).delete(); Store.file(this,"wav",id).delete(); }); }
+    for(int i=0;i<a.length();i++){ JSONObject o=a.optJSONObject(i); int id=o.optInt("id"); boolean mine=choose && d.optInt("voice")==id; LinearLayout k=Ui.card(l,mine), b=Ui.row(k); k.setLayoutParams(Ui.lp(this,-1,-2,0,0,3,0,3)); k.setPadding(Ui.dp(this,4),Ui.dp(this,2),Ui.dp(this,4),Ui.dp(this,2)); k.setOnClickListener(x->{ if(choose){ put("voice",id); go(this::form); } else rename("v",id); });
+      small(b,R.drawable.i_play,"سنیں",Ui.ACC,()->hear(Uri.fromFile(Store.file(this,"wav",id)))); if(mine) Ui.pic(b,R.drawable.i_check,Ui.GREEN,18); TextView t=Ui.text(b,o.optString("name"),15,Ui.INK); t.setMaxLines(1); t.setEllipsize(TextUtils.TruncateAt.END); t.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START); t.setLayoutParams(Ui.lp(this,0,-2,1,8,0,8,0)); small(b,R.drawable.i_mic,"آزمائیں",Ui.ACC,()->go(()->tryVoice(id,choose)));
+      if(!choose){ small(b,R.drawable.i_edit,"نام",Ui.ACC,()->rename("v",id)); small(b,R.drawable.i_trash,"حذف",Ui.RED,()->{ if(Store.used(this,"v",id)) say("یہ آواز ایک الارم میں لگی ہوئی ہے"); else ask("آواز حذف کریں؟",()->{ hush(); Store.remove(this,"v",id); Store.file(this,"tpl",id).delete(); Store.file(this,"wav",id).delete(); screen.run(); }); }); } }
     Ui.main(foot(),R.drawable.i_mic,"نئی آواز ریکارڈ کریں",()->go(()->newVoice(choose)));
   }
-  /* a saved thing: icon, name, and a tick when it is the chosen one. Tapping it chooses it (or renames it) */
-  LinearLayout item(LinearLayout l,int icon,String name,boolean mine,Runnable r){ LinearLayout k=Ui.card(l,mine), t=Ui.row(k); if(r!=null) k.setOnClickListener(v->r.run()); else k.setClickable(false); t.setPadding(0,0,0,Ui.dp(this,8)); Ui.pic(t,mine?R.drawable.i_check:icon,mine?Ui.GREEN:Ui.ACC,24); Ui.text(t,name,18,Ui.INK).setLayoutParams(Ui.lp(this,0,-2,1,12,0,12,0)); return k; }
-  void tools(LinearLayout b,String list,int id,String what,Runnable gone){ Ui.icon(b,R.drawable.i_edit,"نام",Ui.INK,()->rename(list,id)).setLayoutParams(Ui.lp(this,Ui.dp(this,44),Ui.dp(this,44),0,8,0,8,0));
-    Ui.icon(b,R.drawable.i_trash,"حذف",Ui.RED,()->{ if(Store.used(this,list,id)) say("یہ "+what+" ایک الارم میں لگی ہوئی ہے"); else ask(what+" حذف کریں؟",()->{ hush(); Store.remove(this,list,id); gone.run(); screen.run(); }); }); }
   Dial dial(LinearLayout l){ Dial v=new Dial(this); LinearLayout.LayoutParams p=Ui.lp(this,-2,-2,0,0,28,0,20); p.gravity=Gravity.CENTER_HORIZONTAL; l.addView(v,p); return v; }
   /* the same phrase three times: 33%, 66%, 100% */
   void newVoice(boolean choose){
@@ -278,7 +271,7 @@ public class Main extends Activity {
       LinearLayout g=Ui.row(k); small(g,R.drawable.i_minus,end?"آخر ایک سیکنڈ پہلے":"شروع ایک سیکنڈ پہلے",Ui.ACC,()->{ set.accept((end?c.to:c.from)-1000); seek.accept(end?Math.max(c.from,c.to-2000):c.from); }); t[i]=Ui.text(g,"",16,Ui.INK); t[i].setTypeface(android.graphics.Typeface.DEFAULT_BOLD); t[i].setTextSize(17); t[i].setPadding(0,0,0,0); t[i].setGravity(Gravity.CENTER); t[i].setLayoutParams(new LinearLayout.LayoutParams(0,-2,1)); small(g,R.drawable.i_plus,end?"آخر ایک سیکنڈ بعد":"شروع ایک سیکنڈ بعد",Ui.ACC,()->{ set.accept((end?c.to:c.from)+1000); seek.accept(end?Math.max(c.from,c.to-2000):c.from); }); }
     Ui.text(l,"چلائیں، پسند کی جگہ آئے تو «یہاں سے شروع»، ختم ہو تو «یہاں تک» دبائیں",13,Ui.DIM).setGravity(Gravity.CENTER);
     c.seek=seek; c.changed=show; show.run();
-    ImageView go=Ui.icon(foot(),R.drawable.i_play,"چلائیں",Ui.ACC,()->{}); go.setLayoutParams(Ui.lp(this,Ui.dp(this,54),Ui.dp(this,54),0,4,0,4,0)); int p=Ui.dp(this,15); go.setPadding(p,p,p,p); go.setBackground(Ui.press(this,Ui.CARD,Ui.LINE,16));
+    ImageView go=Ui.icon(foot(),R.drawable.i_play,"چلائیں",Ui.ACC,()->{}); go.setLayoutParams(Ui.lp(this,Ui.dp(this,48),Ui.dp(this,48),0,4,0,4,0)); int p=Ui.dp(this,13); go.setPadding(p,p,p,p); go.setBackground(Ui.press(this,Ui.CARD,Ui.LINE,16));
     Runnable face=()->{ boolean on=m.isPlaying(); go.setImageResource(on?R.drawable.i_pause:R.drawable.i_play); go.setContentDescription(on?"ٹھہریں":"چلائیں"); };
     go.setOnClickListener(x->{ part[0]=false; if(m.isPlaying()) m.pause(); else m.start(); face.run(); });
     Ui.side(foot(),0,"حصہ سنیں",()->{ part[0]=true; seek.accept(c.from); m.start(); face.run(); });
