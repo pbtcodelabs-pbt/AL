@@ -18,9 +18,9 @@ public class Main extends Activity {
   protected void onPause(){ super.onPause(); ui.removeCallbacks(tick); quietAll(); }
   void quietAll(){ if(mic!=null){ mic.stop(); mic=null; } hush(); if(rec!=null) stopRec(); Cam.closeAny(); }
   void say(String s){ Toast.makeText(this,s,Toast.LENGTH_LONG).show(); }
-  void go(Runnable r){ quietAll(); shown=null; screen=r; r.run(); }
+  void go(Runnable r){ quietAll(); shown=null; picked=null; screen=r; r.run(); }
   public void onBackPressed(){ if(back!=null) go(back); else super.onBackPressed(); }
-  void hush(){ if(player!=null){ player.release(); player=null; } }
+  void hush(){ if(player!=null){ player.release(); player=null; } if(streamWas>=0) try{ getSystemService(AudioManager.class).setStreamVolume(AudioManager.STREAM_ALARM,streamWas,0); }catch(Exception e){} streamWas=-1; if(unplay!=null){ unplay.run(); unplay=null; } }
   void hear(Uri u){ hush(); if(u==null){ say("آواز نہیں ملی"); return; } try{ player=new MediaPlayer(); player.setDataSource(this,u); player.setOnCompletionListener(m->{ if(m==player){ hush(); screen.run(); } }); player.prepare(); player.start(); }catch(Exception e){ say("آواز نہیں چل سکی"); hush(); } }
   /* dialogs in the app's own font */
   void dress(AlertDialog a){ TextView m=a.findViewById(android.R.id.message); if(m!=null){ m.setTypeface(Ui.font(this)); m.setTextSize(17*Ui.K); m.setTextColor(Ui.INK); } for(int w=-2;w<0;w++){ Button b=a.getButton(w); if(b!=null){ b.setTypeface(Ui.font(this)); b.setTextSize(16*Ui.K); b.setMinHeight(Ui.dp(this,48)); b.setTextColor(w==-1?Ui.ACC:Ui.DIM); } } }
@@ -65,7 +65,7 @@ public class Main extends Activity {
     for(JSONObject o:all) alarmCard(l,o);
     /* the free space below the alarms: the moving cards of our other apps, at the foot of the page */
     scroll.setFillViewport(true); l.setClipToPadding(false); l.addView(new View(this),new LinearLayout.LayoutParams(-1,0,1)); l.addView(new Cards(this),Ui.lp(this,-1,-2,0,0,12,0,-10));
-    Ui.main(foot(),R.drawable.i_plus,"نیا الارم",()->{ Calendar c=Calendar.getInstance(); d=new JSONObject(); put("h",c.get(Calendar.HOUR_OF_DAY)); put("m",c.get(Calendar.MINUTE)); put("times",10); put("kind","t"); put("say",SAY[0]); put("rise",true); go(this::form); });
+    Ui.main(foot(),R.drawable.i_plus,"نیا الارم",()->{ Calendar c=Calendar.getInstance(); d=new JSONObject(); put("h",c.get(Calendar.HOUR_OF_DAY)); put("m",c.get(Calendar.MINUTE)); put("times",10); put("kind","t"); put("say",SAY[0]); put("rise",true); put("snd",Store.prefs(this).getInt("snd",0)); go(this::form); });
   }
   /* one slim card: bold time with one line of text under it, then mission, edit, delete, on/off. The right padding keeps the time clear of the edge buttons (Rail) */
   void alarmCard(LinearLayout l,JSONObject o){
@@ -77,7 +77,7 @@ public class Main extends Activity {
     small(r,R.drawable.i_trash,"حذف",Ui.RED,()->ask("یہ الارم حذف کریں؟",()->{ Store.cancel(this,id); Store.remove(this,"l",id); Store.file(this,"sound",id).delete(); home(); }));
     Ui.flip(r,on,"الارم آن یا آف",x->{ try{ o.put("on",x); }catch(JSONException e){} Store.put(this,"l",o); plan(o); home(); });
   }
-  void small(LinearLayout r,int icon,String what,int color,Runnable f){ ImageView v=Ui.icon(r,icon,what,color,f); int p=Ui.dp(this,10); v.setBackground(new android.graphics.drawable.InsetDrawable(Ui.press(this,Ui.SOFT,0,20),Ui.dp(this,3))); v.setPadding(p,p,p,p); v.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this,40),Ui.dp(this,40))); /* after the background, which sets its own */ }
+  ImageView small(LinearLayout r,int icon,String what,int color,Runnable f){ ImageView v=Ui.icon(r,icon,what,color,f); int p=Ui.dp(this,10); v.setBackground(new android.graphics.drawable.InsetDrawable(Ui.press(this,Ui.SOFT,0,20),Ui.dp(this,3))); v.setPadding(p,p,p,p); v.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this,40),Ui.dp(this,40))); /* after the background, which sets its own */ return v; }
   boolean toMission; /* opened from the mission button: the page starts at the mission */
   void edit(JSONObject o,boolean mission){ try{ d=new JSONObject(o.toString()); }catch(JSONException e){ return; } put("kind",Store.kind(o)); if(o.optInt("times")==0) put("times",10); if(o.optString("say").isEmpty()) put("say",SAY[0]); toMission=mission; go(this::form); }
   boolean plan(JSONObject o){ boolean ok=Store.schedule(this,o); if(!ok) say("فون نے الارم کی اجازت نہیں دی، اوپر ڈھال کے نشان سے اجازتیں دیکھیں"); return ok; }
@@ -217,19 +217,43 @@ public class Main extends Activity {
   }
 
   /* ---------- alarm tones ---------- */
+  /* the tone ticked on this page; nothing changes until OK. null: page just opened */
+  Integer picked; int playing, streamWas=-1; Runnable unplay;
   void tones(boolean choose){
-    LinearLayout l=page(choose?"ٹون چنیں":"الارم کی ٹون",choose?-1:2,choose?this::form:this::home); JSONArray a=Store.list(this,"s"); Ui.text(l,"فون میں ڈاؤن لوڈ کی ہوئی کوئی بھی آڈیو یا ویڈیو + سے ڈالیں، اس کی آواز الارم کی ٹون بن جائے گی",15,Ui.DIM); toneCard(l,0,choose); toneCard(l,-1,choose); for(int i=0;i<a.length();i++) toneCard(l,a.optJSONObject(i).optInt("id"),choose);
-    if(rec!=null){ Ui.main(foot(),R.drawable.i_stop,"روکیں اور محفوظ کریں",()->{ int id=stopRec(); screen.run(); if(id!=0) rename("s",id); }); return; }
+    if(picked==null) picked=choose?d.optInt("snd"):Store.prefs(this).getInt("snd",0);
+    LinearLayout l=page(choose?"ٹون چنیں":"الارم کی ٹون",choose?-1:2,choose?this::form:this::home); JSONArray a=Store.list(this,"s"); Ui.text(l,"+ سے فون کی کوئی بھی آڈیو یا ویڈیو ڈالیں، پھر ٹون چن کر اوکے دبائیں",13,Ui.DIM); toneRow(l,0); toneRow(l,-1); for(int i=0;i<a.length();i++) toneRow(l,a.optJSONObject(i).optInt("id"));
+    if(rec!=null){ Ui.main(foot(),R.drawable.i_stop,"روکیں اور محفوظ کریں",()->{ int id=stopRec(); if(id!=0) picked=id; screen.run(); if(id!=0) rename("s",id); }); return; }
+    Ui.main(foot(),R.drawable.i_check,"اوکے",()->{ if(choose){ put("snd",picked); go(this::form); } else whichAlarm(picked); });
     /* video too: what people download from the internet is often an mp4. Several files can be picked at once */
-    Ui.main(foot(),R.drawable.i_plus,"آڈیو ڈالیں",()->{ try{ startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"audio/*","video/*","application/ogg"}).putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true).addCategory(Intent.CATEGORY_OPENABLE),choose?6:2); }catch(Exception e){ say("فائل ایپ نہیں ملی"); } });
-    Ui.side(foot(),R.drawable.i_mic,"ریکارڈ کریں",()->{ if(startRec()) screen.run(); });
+    Ui.side(foot(),R.drawable.i_plus,"آڈیو ڈالیں",()->{ try{ startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"audio/*","video/*","application/ogg"}).putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true).addCategory(Intent.CATEGORY_OPENABLE),choose?6:2); }catch(Exception e){ say("فائل ایپ نہیں ملی"); } });
+    ImageView m=Ui.icon(foot(),R.drawable.i_mic,"ریکارڈ کریں",Ui.ACC,()->{ if(startRec()) screen.run(); }); m.setLayoutParams(Ui.lp(this,Ui.dp(this,54),Ui.dp(this,54),0,4,0,4,0)); int p=Ui.dp(this,15); m.setPadding(p,p,p,p); m.setBackground(Ui.press(this,Ui.CARD,Ui.LINE,16));
   }
-  int playing;
-  void toneCard(LinearLayout l,int id,boolean choose){
-    boolean mine=choose && d.optInt("snd")==id, now=player!=null && playing==id; LinearLayout k=item(l,id>0?R.drawable.i_music:R.drawable.i_bell,tone(id),mine,choose?()->{ put("snd",id); go(this::form); }:id>0?()->rename("s",id):null), b=Ui.row(k);
-    Ui.pill(b,now?R.drawable.i_stop:R.drawable.i_play,now?"روکیں":"سنیں",now?Ui.ACC:Ui.INK,()->{ if(now) hush(); else try{ playing=id; hear(id>0?Uri.fromFile(Store.file(this,"snd",id)):id==-1?Uri.fromFile(Svc.bell(this)):RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)); }catch(IOException e){ say("آواز نہیں چل سکی"); } screen.run(); });
-    Ui.gap(b); if(!choose && id>0) tools(b,"s",id,"ٹون",()->Store.file(this,"snd",id).delete());
+  /* one thin line: play, name, its own volume, and edit / delete for the person's own tones. Tapping the line ticks it */
+  void toneRow(LinearLayout l,int id){
+    boolean mine=picked==id; LinearLayout k=Ui.card(l,mine), r=Ui.row(k); k.setLayoutParams(Ui.lp(this,-1,-2,0,0,3,0,3)); k.setPadding(Ui.dp(this,4),Ui.dp(this,2),Ui.dp(this,4),Ui.dp(this,2)); k.setSelected(mine); k.setOnClickListener(v->{ picked=id; hush(); screen.run(); });
+    ImageView[] b={null}; b[0]=small(r,R.drawable.i_play,"سنیں",Ui.ACC,()->{ if(player!=null && playing==id) hush(); else hearTone(id,b[0]); });
+    if(mine) Ui.pic(r,R.drawable.i_check,Ui.GREEN,18); TextView t=Ui.text(r,tone(id),14,Ui.INK); t.setMaxLines(1); t.setEllipsize(TextUtils.TruncateAt.END); t.setLayoutParams(Ui.lp(this,0,-2,1,4,0,4,0));
+    Ui.pic(r,R.drawable.i_vol,Ui.DIM,16); SeekBar s=new SeekBar(this); s.setMax(100); s.setMin(20); s.setProgress(Store.prefs(this).getInt("vol"+id,100)); s.setContentDescription("والیوم"); int p=Ui.dp(this,10); s.setPadding(p,0,p,0); r.addView(s,new LinearLayout.LayoutParams(Ui.dp(this,id>0?92:130),Ui.dp(this,40)));
+    s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+      public void onStartTrackingTouch(SeekBar x){ if(player==null || playing!=id) hearTone(id,b[0]); }
+      public void onProgressChanged(SeekBar x,int v,boolean me){ if(!me) return; Store.prefs(Main.this).edit().putInt("vol"+id,v).apply(); t.setText("والیوم "+v); if(player!=null && playing==id){ float f=Store.loud(Main.this,id); player.setVolume(f,f); } }
+      public void onStopTrackingTouch(SeekBar x){ t.setText(tone(id)); } });
+    if(id>0){ small(r,R.drawable.i_edit,"نام",Ui.ACC,()->rename("s",id)); small(r,R.drawable.i_trash,"حذف",Ui.RED,()->{ if(Store.used(this,"s",id)) say("یہ ٹون ایک الارم میں لگی ہوئی ہے"); else ask("ٹون حذف کریں؟",()->{ hush(); Store.remove(this,"s",id); Store.file(this,"snd",id).delete(); SharedPreferences q=Store.prefs(this); q.edit().remove("vol"+id).commit(); if(q.getInt("snd",0)==id) q.edit().remove("snd").commit(); if(picked==id) picked=0; screen.run(); }); }); }
   }
+  /* exactly as loud as the alarm will be: on the alarm stream at full, times the tone's own volume. The phone's volume is put back afterwards */
+  void hearTone(int id,ImageView b){
+    hush(); AudioManager a=getSystemService(AudioManager.class); playing=id;
+    try{ Uri u=id>0?Uri.fromFile(Store.file(this,"snd",id)):id==-1?Uri.fromFile(Svc.bell(this)):RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM); player=new MediaPlayer(); player.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()); player.setDataSource(this,u); player.setLooping(true); player.prepare(); float f=Store.loud(this,id); player.setVolume(f,f);
+      try{ streamWas=a.getStreamVolume(AudioManager.STREAM_ALARM); a.setStreamVolume(AudioManager.STREAM_ALARM,a.getStreamMaxVolume(AudioManager.STREAM_ALARM),0); }catch(Exception e){} player.start(); b.setImageResource(R.drawable.i_stop); b.setContentDescription("روکیں"); unplay=()->{ b.setImageResource(R.drawable.i_play); b.setContentDescription("سنیں"); };
+    }catch(Exception e){ hush(); say("یہ آواز نہیں چل سکی"); } }
+  /* OK on the tones tab: one alarm, or all of them and every new one */
+  void whichAlarm(int id){
+    hush(); JSONArray a=Store.list(this,"l"); if(a.length()==0){ Store.prefs(this).edit().putInt("snd",id).commit(); say("نئے الارم میں یہی ٹون لگے گی"); return; }
+    LinearLayout box=new LinearLayout(this); box.setOrientation(1); box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL); int p=Ui.dp(this,18); box.setPadding(p,p,p,p/2); ScrollView s=new ScrollView(this); s.addView(box); Ui.text(box,"یہ ٹون کس الارم میں لگانی ہے؟",17,Ui.INK); LinearLayout k=new LinearLayout(this); k.setOrientation(1); box.addView(k); AlertDialog w=new AlertDialog.Builder(this).setView(s).create();
+    Ui.line(k,R.drawable.i_check,"سب الارم","آئندہ نئے الارم میں بھی",Ui.ACC,()->{ for(int i=0;i<a.length();i++) setTone(a.optJSONObject(i),id); Store.prefs(this).edit().putInt("snd",id).commit(); w.dismiss(); say("ٹون سب الارم میں لگ گئی"); });
+    for(int i=0;i<a.length();i++){ JSONObject o=a.optJSONObject(i); String n=o.optString("name"); Ui.line(k,R.drawable.i_alarm,Ui.clock(o.optInt("h"),o.optInt("m")),(n.isEmpty()?"":n+"، ")+"ابھی: "+tone(o.optInt("snd")),Ui.ACC,()->{ setTone(o,id); w.dismiss(); say("ٹون لگ گئی"); }); }
+    w.show(); }
+  void setTone(JSONObject o,int id){ try{ o.put("snd",id); }catch(JSONException e){} Store.put(this,"l",o); }
   boolean startRec(){
     if(!has(NEED[0])){ requestPermissions(new String[]{NEED[0]},9); return false; } hush(); recTo=new File(getCacheDir(),"rec");
     try{ rec=new MediaRecorder(); rec.setAudioSource(1); rec.setOutputFormat(2); rec.setAudioEncoder(3); rec.setAudioSamplingRate(44100); rec.setAudioEncodingBitRate(128000); rec.setOutputFile(recTo.getPath()); rec.prepare(); rec.start(); return true; }
@@ -244,7 +268,7 @@ public class Main extends Activity {
     say("ٹون محفوظ ہو رہی ہے"); JSONObject at=d; new Thread(()->{ int ok=0, last=0;
       for(Uri u:us){ int id=Store.newId(this); File f=Store.file(this,"snd",id); String n=fileName(u); boolean good=false; try{ Store.copy(getContentResolver().openInputStream(u),f); good=plays(f); }catch(Exception e){} if(!good){ f.delete(); continue; }
         ok++; last=id; ui.post(()->{ try{ listTone(id,n==null?"ٹون "+(Store.list(this,"s").length()+1):n); }catch(JSONException e){} }); }
-      int k=ok, id=last; ui.post(()->{ say(k==0?"اس فائل میں آواز نہیں ملی، دوسری فائل چنیں":k<us.size()?k+" ٹون محفوظ، باقی فائلوں میں آواز نہیں ملی":k>1?k+" ٹون محفوظ ہو گئیں":choose?"ٹون محفوظ اور اس الارم میں لگ گئی":"ٹون محفوظ ہو گئی"); if(isDestroyed()) return; if(choose && k==1 && d==at && back!=null){ put("snd",id); go(this::form); } else if(k>0 && rec==null) screen.run(); });
+      int k=ok, id=last; ui.post(()->{ say(k==0?"اس فائل میں آواز نہیں ملی، دوسری فائل چنیں":k<us.size()?k+" ٹون محفوظ، باقی فائلوں میں آواز نہیں ملی":k>1?k+" ٹون محفوظ ہو گئیں":"ٹون محفوظ ہو گئی، سن کر اوکے دبائیں"); if(isDestroyed()) return; if(k==0 || rec!=null) return; if(picked!=null) picked=id; /* Android had closed the page meanwhile: the form is open again */ else if(choose && d==at && back!=null) put("snd",id); screen.run(); });
     }).start(); }
   String fileName(Uri u){ try(Cursor c=getContentResolver().query(u,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){ if(c!=null && c.moveToFirst() && c.getString(0)!=null){ String n=c.getString(0).replaceAll("\\.[A-Za-z0-9]{2,4}$","").trim(); return n.isEmpty()?null:n.length()>40?n.substring(0,40):n; } }catch(Exception e){} return null; }
   /* opens it exactly as the alarm will; a video without sound is refused */

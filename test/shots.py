@@ -63,12 +63,16 @@ def pick(f):
   shot('61_picker_'+f.split()[0]); tap(f,wait=4)
 tap('ٹون'); tap('آڈیو ڈالیں'); pick('Azan Fajr'); shot('62_tone_mp3'); say('tones after mp3',names())
 tap('آڈیو ڈالیں'); pick('Silent Video'); shot('63_tone_silent'); say('after silent video',names())
-tap('الارم'); tap('بدلیں'); swipe(); swipe(); tap('ٹون'); shot('64_choose'); tap('آڈیو ڈالیں'); pick('Naat Video'); shot('65_form_with_tone'); say('after mp4',names(),[n[0] for n in nodes() if 'Naat' in n[0]]); tap('الارم محفوظ کریں')
-ids=dict(re.findall(r'"id":(\d+),"name":"([^"]*)"',html.unescape(prefs()))); say('ids',ids,'alarms',re.findall(r'"snd":(\d+)',html.unescape(prefs())))
+stream=lambda: (re.findall(r'STREAM_ALARM:.*?streamVolume:(\d+)',sh('dumpsys audio'),re.S) or ['?'])[0]
+say('alarm stream before',stream()); tap('سنیں',2); shot('64_playing'); say('playing',stream(),[n[1] for n in nodes() if n[1]=='روکیں'])
+v=[n for n in nodes() if n[1]=='والیوم'][2]; x=v[4]-(v[4]-v[2])*4//10; sh(f'input swipe {v[4]-40} {(v[3]+v[5])//2} {x} {(v[3]+v[5])//2} 900'); time.sleep(.5); shot('65_volume'); tap('روکیں'); say('after stop',stream(),'vol',re.findall(r'name="(vol[^"]*)" value="(\d+)"',prefs()))
+tap('اوکے'); shot('66_which'); tap('سب الارم'); say('all alarms snd',re.findall(r'"snd":(-?\d+)',html.unescape(prefs())),'default',re.findall(r'name="snd" value="(-?\d+)"',prefs()))
+tap('الارم'); tap('بدلیں'); swipe(); swipe(); tap('ٹون'); shot('67_choose'); tap('آڈیو ڈالیں'); pick('Naat Video'); shot('68_choose_added'); say('after mp4',names()); tap('اوکے'); shot('69_form_with_tone'); say('form tone',[n[0] for n in nodes() if 'Naat' in n[0]]); tap('الارم محفوظ کریں')
+ids=dict(re.findall(r'"id":(\d+),"name":"([^"]*)"',(re.findall(r'name="s">(.*?)</string>',html.unescape(prefs())) or [''])[0])); say('ids',ids,'alarms',re.findall(r'"snd":(\d+)',html.unescape(prefs())))
 say('files',sh(f'run-as {P} ls -l /data/user_de/0/{P}/files')); sh("rm -f /sdcard/Download/*.mp3 /sdcard/Download/*.mp4")
 for i,n in ids.items():
   if n not in('Azan Fajr','Naat Video'): continue
-  seed([dict(id=9,h=(now.hour+3)%24,m=0,on=True,times=3,kind='q',rep=2,snd=int(i),name=n)],'<int name="ringing" value="9" />'); start(); a=sh('dumpsys media.player'); say('ring with',n,top(),re.findall(r'(?:duration|position)[^\n]*',a)[:6]); say([x for x in sh('dumpsys audio').splitlines() if 'USAGE_ALARM' in x and 'state:started' in x][:2]); say('open file',sh(f'run-as {P} sh -c "ls -l /proc/$(pidof {P})/fd" | grep snd'))
+  seed([dict(id=9,h=(now.hour+3)%24,m=0,on=True,times=3,kind='q',rep=2,snd=int(i),name=n)],'<int name="ringing" value="9" /><int name="vol'+i+'" value="50" />'); start(); a=sh('dumpsys media.player'); say('ring with',n,top(),re.findall(r'(?:duration|position)[^\n]*',a)[:6]); say([x for x in sh('dumpsys audio').splitlines() if 'USAGE_ALARM' in x and 'state:started' in x][:2]); say('open file',sh(f'run-as {P} sh -c "ls -l /proc/$(pidof {P})/fd" | grep snd'))
   sh(f'am force-stop {P}')
 seed(A); start(); tap('تصویریں')
 tap('تصویر کھینچیں',wait=4); shot('14_shoot'); tap('تصویر لیں',wait=3); shot('15_photo_saved'); tap('حذف'); shot('16_dialog'); tap('نہیں')
