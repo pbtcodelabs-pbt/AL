@@ -5,7 +5,8 @@ public class Hub extends Activity {
   static final String SITE="pbtcodelabs-pbt.github.io"; WebView web; ValueCallback<Uri[]> pick; boolean up;
   static void open(Activity a,String what,String ver){ a.startActivity(new Intent(a,Hub.class).putExtra("do",what).putExtra("v",ver)); }
   void bye(String s){ if(isFinishing()) return; if(s!=null) Toast.makeText(this,s,Toast.LENGTH_LONG).show(); finish(); }
-  void out(Uri u){ try{ startActivity(new Intent(Intent.ACTION_VIEW,u)); }catch(Exception e){ Toast.makeText(this,"یہ لنک اس فون پر نہیں کھل سکا",Toast.LENGTH_LONG).show(); } }
+  /* our own APK in the list: no browser, no file to search for; the app updates itself (Upd, which lives in the main process) */
+  void out(Uri u){ if(u.toString().startsWith(Upd.APK)){ startActivity(new Intent(this,Main.class).putExtra("update",true).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP)); finish(); return; } try{ startActivity(new Intent(Intent.ACTION_VIEW,u)); }catch(Exception e){ Toast.makeText(this,"یہ لنک اس فون پر نہیں کھل سکا",Toast.LENGTH_LONG).show(); } }
   static boolean ours(Uri u){ return "https".equals(u.getScheme()) && SITE.equals(u.getHost()); }
   public class App {
     @JavascriptInterface public void share(String s){ runOnUiThread(()->send(Hub.this,s)); }

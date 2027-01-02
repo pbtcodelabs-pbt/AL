@@ -7,7 +7,7 @@ import android.app.*; import android.content.*; import android.content.pm.*; imp
 public class Upd extends BroadcastReceiver {
   static final String INFO="https://raw.githubusercontent.com/pbtcodelabs-pbt/pbtcodelabs-pbt.github.io/main/help/apk/MissionAlarm.json", APK="https://github.com/pbtcodelabs-pbt/pbtcodelabs-pbt.github.io/releases/download/apk-missionalarm/MissionAlarm.apk";
   static final int NONE=0, OFFER=1, LOADING=2, READY=3, PUTTING=4;
-  static int state, done; static boolean busy, open, then; static long asked=-1; static JSONObject info; static WeakReference<Main> on=new WeakReference<>(null); static View bar; static TextView pc; static final Handler ui=new Handler(Looper.getMainLooper());
+  static int state, done; static boolean busy, open, then, asking; static long asked=-1; static JSONObject info; static WeakReference<Main> on=new WeakReference<>(null); static View bar; static TextView pc; static final Handler ui=new Handler(Looper.getMainLooper());
 
   static int code(Context c){ try{ return c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionCode; }catch(Exception e){ return 0; } }
   static File file(Context c){ return new File(c.getCacheDir(),"new.apk"); }
@@ -17,12 +17,15 @@ public class Upd extends BroadcastReceiver {
   static void state(int s){ ui.post(()->{ state=s; redraw(); }); }
   static void redraw(){ Main m=on.get(); if(m!=null && m.atHome()) m.home(); }
 
+  /* the round arrows beside the version: look now, and always give an answer */
+  static void refresh(Main m){ if(asking || state==LOADING || state==PUTTING) return; asking=true; m.home(); m.scroll.scrollTo(0,0); if(!busy) look(m,true); }
+  static void answer(boolean ok){ ui.post(()->{ if(!asking) return; asking=false; Main m=on.get(); if(ok) open=state==NONE; else if(m!=null) m.say("نئی اپڈیٹ نہیں دیکھی جا سکی، انٹرنیٹ چلا کر دوبارہ دبائیں"); redraw(); }); }
   /* quietly, when the home page opens; at most once in ten minutes, or at once when the version is tapped */
   static void look(Main m,boolean now){
-    on=new WeakReference<>(m); if(busy || state>=LOADING || (!now && asked>=0 && SystemClock.elapsedRealtime()-asked<600000)) return; busy=true; asked=SystemClock.elapsedRealtime(); Context c=m.getApplicationContext();
-    new Thread(()->{ try{ JSONObject o; try(InputStream in=get(link(c,INFO)).getInputStream()){ o=new JSONObject(new String(all(in),"UTF-8")); }
-        if(o.optInt("code")>code(c)){ info=o; if(good(c)) state(READY); else if(c.getSystemService(ConnectivityManager.class).isActiveNetworkMetered()) state(OFFER); else load(c); } else file(c).delete();
-      }catch(Exception e){ asked=-1; } busy=false; }).start(); }
+    on=new WeakReference<>(m); if(busy || state==LOADING || state==PUTTING || (state==READY && !now) || (!now && asked>=0 && SystemClock.elapsedRealtime()-asked<600000)) return; busy=true; asked=SystemClock.elapsedRealtime(); Context c=m.getApplicationContext();
+    new Thread(()->{ try{ JSONObject o; try(InputStream in=get(link(c,INFO)+"?t="+System.currentTimeMillis()).getInputStream()){ o=new JSONObject(new String(all(in),"UTF-8")); }
+        if(o.optInt("code")>code(c)){ info=o; if(good(c)) state(READY); else if(c.getSystemService(ConnectivityManager.class).isActiveNetworkMetered()) state(OFFER); else { answer(true); load(c); } } else file(c).delete(); answer(true);
+      }catch(Exception e){ asked=-1; answer(false); } busy=false; }).start(); }
   static byte[] all(InputStream in) throws IOException { ByteArrayOutputStream o=new ByteArrayOutputStream(); byte[] b=new byte[8192]; int n; while((n=in.read(b))>0) o.write(b,0,n); return o.toByteArray(); }
   /* whole, untouched, and really the promised version */
   static boolean good(Context c){ File f=file(c); if(!f.exists() || f.length()!=info.optLong("size")) return false;
