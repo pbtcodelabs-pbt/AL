@@ -63,7 +63,7 @@ public class Upd extends BroadcastReceiver {
   static int num(String v){ try{ return Integer.parseInt(v.trim().substring(v.indexOf('#')+1)); }catch(Exception e){ return 0; } }
   /* news of the versions after "from", newest first */
   static List<String> news(String t,int from,int to){ List<String> r=new ArrayList<>(); int v=0; for(String s:t.split("\n")){ s=s.trim(); if(s.startsWith("AL#")) v=num(s); else if(s.startsWith("- ") && v>from && v<=to && r.size()<6) r.add(s.substring(2)); } return r; }
-  static String own(Context c){ try(InputStream in=c.getAssets().open("news.txt")){ return new String(all(in),"UTF-8"); }catch(Exception e){ return ""; } }
+  static String own(Context c,String file){ try(InputStream in=c.getAssets().open(file)){ return new String(all(in),"UTF-8"); }catch(Exception e){ return ""; } }
 
   /* the thin strip at the top of the home page */
   static void strip(Main m,LinearLayout l){
@@ -77,7 +77,7 @@ public class Upd extends BroadcastReceiver {
       lines(k,news(info.optString("news"),num(now),num(info.optString("v")))); return; }
     boolean fresh=!seen.equals(now); if(!fresh && !open) return;
     LinearLayout k=box(m,l), r=Ui.row(k); r.setMinimumHeight(Ui.dp(m,38)); Ui.pic(r,R.drawable.i_check,Ui.GREEN,20); words(r,fresh?"اپڈیٹ ہو گئی":"تازہ ترین ورژن",now); small(r,"ٹھیک ہے",()->{ open=false; p.edit().putString("seen",now).commit(); m.home(); });
-    lines(k,news(own(m),fresh && !seen.isEmpty()?num(seen):num(now)-1,num(now))); }
+    lines(k,news(own(m,"news.txt"),fresh && !seen.isEmpty()?num(seen):num(now)-1,num(now))); }
   static LinearLayout box(Main m,LinearLayout l){ LinearLayout k=Ui.card(l,true); k.setClickable(false); int p=Ui.dp(m,12), q=Ui.dp(m,3); k.setPadding(p,q,p,q); k.setLayoutParams(Ui.lp(m,-1,-2,0,0,0,0,5)); return k; }
   static void words(LinearLayout r,String s,String v){ Context c=r.getContext(); TextView t=Ui.text(r,s,14,Ui.INK), n=Ui.text(r,v,14,Ui.ACC); t.setMaxLines(1); t.setLayoutParams(Ui.lp(c,-2,-2,0,8,0,8,0)); n.setTypeface(Typeface.DEFAULT_BOLD); n.setTextSize(14); n.setPadding(0,0,0,0); n.setTextDirection(View.TEXT_DIRECTION_LTR); n.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START); n.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1)); }
   static void small(LinearLayout r,String s,Runnable f){ LinearLayout b=Ui.pill(r,0,s,Ui.WHITE,f); b.setBackground(Ui.press(r.getContext(),Ui.ACC,0,10)); LinearLayout.LayoutParams p=(LinearLayout.LayoutParams)b.getLayoutParams(); p.height=Ui.dp(r.getContext(),32); p.setMarginEnd(0); }
