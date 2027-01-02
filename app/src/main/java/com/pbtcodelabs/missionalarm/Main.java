@@ -7,7 +7,6 @@ public class Main extends Activity {
   static final String[] KIND={"t","v","q","p"}, KINDS={"تسبیح","میری آواز","حساب","تصویر"}, SAY={"سبحان اللہ","الحمد للہ","اللہ اکبر","لا الہ الا اللہ","استغفر اللہ","لا الہ الا اللہ محمد رسول اللہ"};
   static final String[] DAYS={"پیر","منگل","بدھ","جمعرات","جمعہ","ہفتہ","اتوار"}, REP={"روزانہ","خاص دن","ایک بار"};
   static final String[] NEED={"android.permission.RECORD_AUDIO","android.permission.CAMERA","android.permission.POST_NOTIFICATIONS"};
-  static final String SHARE="⏰ مشن الارم\nایسا الارم جو صرف بٹن سے بند نہیں ہوتا: پہلے تسبیح، حساب، اپنی آواز یا تصویر کا مشن پورا کریں، تب بند ہوگا۔\n⬇️ بالکل مفت، تازہ ایپ یہاں سے ڈاؤن لوڈ کریں (پہلے سے لگی ہو تو ڈیلیٹ نہ کریں، نئی اسی کے اوپر لگ جائے گی):\nhttps://github.com/pbtcodelabs-pbt/pbtcodelabs-pbt.github.io/releases/download/apk-missionalarm/MissionAlarm.apk";
   final Runnable tick=new Runnable(){ public void run(){ if(soon!=null) soon.setText(soonText()); ui.postDelayed(this,10000); }};
   public void onCreate(Bundle b){ super.onCreate(b); getWindow().setBackgroundDrawable(new Sky(getResources().getDisplayMetrics().density,.22f)); getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR); requestPermissions(NEED,9); screen=this::home;
     if(b!=null && b.getString("d")!=null) try{ d=new JSONObject(b.getString("d")); if(b.getBoolean("form")) screen=this::form; }catch(JSONException e){}
@@ -54,7 +53,7 @@ public class Main extends Activity {
       for(int i=0;i<4;i++){ int k=i, col=i==tab?Ui.ACC:Ui.DIM; LinearLayout b=new LinearLayout(this); b.setOrientation(1); b.setGravity(Gravity.CENTER); b.setBackground(Ui.press(this,0,0,16)); b.setSelected(i==tab); b.setContentDescription(n[i]); b.setOnClickListener(v->go(r[k])); bar.addView(b,new LinearLayout.LayoutParams(0,Ui.dp(this,70),1));
         ImageView v=Ui.pic(b,ic[i],col,24); int q=Ui.dp(this,3); v.setPadding(Ui.dp(this,16),q,Ui.dp(this,16),q); v.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this,56),Ui.dp(this,30))); if(i==tab) v.setBackground(Ui.shape(this,Ui.TINT,0,15)); TextView t=Ui.text(b,n[i],12,col); t.setGravity(Gravity.CENTER); t.setLayoutParams(new LinearLayout.LayoutParams(-1,-2)); } }
     if(tab!=0){ setContentView(root); return l; }
-    FrameLayout all=new FrameLayout(this); all.addView(root,new FrameLayout.LayoutParams(-1,-1)); Rail.on(all,()->Hub.send(this,SHARE),()->Hub.open(this,"apps",ver()),()->Hub.open(this,"help",ver())); setContentView(all); return l;
+    FrameLayout all=new FrameLayout(this); all.addView(root,new FrameLayout.LayoutParams(-1,-1)); Rail.on(all,()->Hub.send(this,Upd.own(this,"share.txt").trim()),()->Hub.open(this,"apps",ver()),()->Hub.open(this,"help",ver())); setContentView(all); return l;
   }
   /* the one gold button of a page, with at most one quieter neighbour */
   LinearLayout foot(){ int p=Ui.dp(this,14); foot.setPadding(p,p/2,p,p*2/3); return foot; }
@@ -91,7 +90,7 @@ public class Main extends Activity {
   static String days(JSONObject o){ int r=o.optInt("rep"), m=o.optInt("days")&127; if(r==Store.ONCE) return "صرف ایک بار"; if(r!=Store.DAYS || m==127 || m==0) return "روزانہ"; int from=-1, to=-1, n=0; for(int i=0;i<7;i++) if((m>>DAY[i]&1)==1){ if(from<0) from=i; to=i; n++; } if(n>2 && to-from==n-1) return DAYS[from]+" تا "+DAYS[to];
     StringBuilder s=new StringBuilder(); for(int i=0;i<7;i++) if((m>>DAY[i]&1)==1) s.append(s.length()>0?"، ":"").append(DAYS[i]); return s.toString(); }
   /* the icon beside it already says which mission */
-  String what(JSONObject o){ int n=o.optInt("times"); String kd=Store.kind(o); if(kd.equals("t")) return o.optString("say")+" "+n; if(kd.equals("q")) return n+" سوال"; if(kd.equals("p")){ JSONArray p=o.optJSONArray("photos"); return (p==null?0:p.length())+" تصویریں"; } JSONObject v=Store.get(this,"v",o.optInt("voice")); return (v==null?"آواز":v.optString("name"))+" "+n; }
+  String what(JSONObject o){ int n=o.optInt("times"); String kd=Store.kind(o); if(kd.equals("t")){ String s=o.optString("say"); return (s.length()>32?s.substring(0,30).trim()+"…":s)+" "+n; } if(kd.equals("q")) return n+" سوال"; if(kd.equals("p")){ JSONArray p=o.optJSONArray("photos"); return (p==null?0:p.length())+" تصویریں"; } JSONObject v=Store.get(this,"v",o.optInt("voice")); return (v==null?"آواز":v.optString("name"))+" "+n; }
   String tone(int id){ if(id==-1) return "تیز گھنٹی"; JSONObject s=id>0?Store.get(this,"s",id):null; return s==null?"فون کی ڈیفالٹ ٹون":s.optString("name"); }
 
   /* ---------- permissions ---------- */
@@ -142,7 +141,7 @@ public class Main extends Activity {
 
     /* the mission's own line: what, and how many times */
     LinearLayout c=Ui.row(k), what=new LinearLayout(this); c.setMinimumHeight(Ui.dp(this,Ui.low(this)?36:42)); what.setGravity(Gravity.CENTER_VERTICAL); c.addView(what,new LinearLayout.LayoutParams(0,-2,1));
-    if(kd.equals("t")) Ui.pick(what,d.optString("say"),at->Ui.drop(at,SAY,d.optString("say"),i->{ put("say",SAY[i]); form(); }));
+    if(kd.equals("t")) Ui.pick(what,d.optString("say"),at->says(at));
     else if(sums){ TextView e=Ui.text(what,"آسان جمع تفریق",13,Ui.DIM); e.setMaxLines(1); }
     else if(kd.equals("v")){ JSONObject v=Store.get(this,"v",d.optInt("voice")); Ui.pick(what,v==null?"آواز چنیں":v.optString("name"),at->go(()->voices(true))); }
     else { JSONArray p=d.optJSONArray("photos"); int n=p==null?0:p.length(); Ui.pick(what,n==0?"تصویر چنیں":n+" تصویریں چنی ہیں",at->go(()->photos(true))); }
@@ -154,6 +153,15 @@ public class Main extends Activity {
     Ui.toggle(k,R.drawable.i_sun,"دوبارہ جانچ","5 منٹ بعد: جاگ رہے ہیں؟",d.optBoolean("again"),on->put("again",on));
     LinearLayout y=Ui.thin(k,R.drawable.i_edit,null,null); EditText e=field(d.optString("name"),"الارم کا نام، مثلاً: فجر"); e.setTextSize(14*Ui.K); e.setMinHeight(0); e.setBackground(null); e.setPadding(0,0,0,0); y.addView(e,Ui.lp(this,0,Ui.dp(this,Ui.low(this)?35:42),1,10,0,10,0)); e.addTextChangedListener(new TextWatcher(){ public void beforeTextChanged(CharSequence s,int a,int b,int c){} public void onTextChanged(CharSequence s,int a,int b,int c){} public void afterTextChanged(Editable s){ put("name",s.toString()); } });
     Ui.main(foot(),R.drawable.i_check,"الارم محفوظ کریں",()->set(false)); if(id!=0) Ui.side(foot(),R.drawable.i_bell,"آزمائیں",()->set(true));
+  }
+  /* the ready ones, then his own (taken from the alarms that use them), then a line to write a new one */
+  void says(View at){
+    LinkedHashSet<String> a=new LinkedHashSet<>(Arrays.asList(SAY)); a.add(d.optString("say")); JSONArray l=Store.list(this,"l"); for(int i=l.length()-1;i>=0 && a.size()<SAY.length+4;i--){ String s=l.optJSONObject(i).optString("say"); if(!s.isEmpty()) a.add(s); }
+    a.add("✏️ اپنا ذکر لکھیں"); String[] s=a.toArray(new String[0]); Ui.drop(at,s,d.optString("say"),i->{ if(i<s.length-1){ put("say",s[i]); form(); } else own(); });
+  }
+  void own(){
+    EditText e=field(Arrays.asList(SAY).contains(d.optString("say"))?"":d.optString("say"),"جو ذکر پڑھنا ہو"); e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(80)}); LinearLayout box=new LinearLayout(this); int p=Ui.dp(this,20); box.setPadding(p,p,p,0); box.addView(e,new LinearLayout.LayoutParams(-1,-2));
+    dress(new AlertDialog.Builder(this).setView(box).setPositiveButton("یہی لگائیں",(x,y)->{ String s=e.getText().toString().trim(); if(!s.isEmpty()){ put("say",s); form(); } }).setNegativeButton("رہنے دیں",null).show()); e.requestFocus();
   }
   /* test: save, then ring in 15 seconds */
   void set(boolean test){
