@@ -11,9 +11,9 @@ def ui():   # نقلی فون کے لانچر کا «isn't responding» ڈبہ �
     if not m: return x
     say('system dialog closed:',re.findall(r'text="([^"]*responding)"',x)); a,b,c,d=map(int,m.groups()); sh(f'input tap {(a+c)//2} {(b+d)//2}'); time.sleep(3)
   return x
-def tap(t):
+def tap(t,exact=False):
   x=ui()
-  m=re.search(r'<node [^>]*?(?:text|content-desc)="[^"]*'+t+r'[^"]*"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)
+  m=re.search(r'<node [^>]*?(?:text|content-desc)="'+(t if exact else '[^"]*'+t+'[^"]*')+r'"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)
   if not m: say('NOT FOUND',t); return
   a,b,c,d=map(int,m.groups()); sh(f'input tap {(a+c)//2} {(b+d)//2}'); time.sleep(2)
 r=sp.run(['adb','install','-g','public.apk'],capture_output=True,text=True); say('install',r.stdout,r.stderr[-300:])
@@ -25,6 +25,18 @@ if os.path.exists('newer.apk'):   # پرانی کے اوپر نئی: لگے، ا
   r=sp.run(['adb','install','-r','newer.apk'],capture_output=True,text=True); say('OVER install',r.stdout,r.stderr[-300:])
   say(sh(f'dumpsys package {P} | grep -E "versionCode|versionName"')); time.sleep(4); say('alarm kept before open:','missionalarm' in sh('dumpsys alarm'))
   sh(f'am start -n {P}/.Main'); time.sleep(5); ui(); shot('3_after_update'); say('alarm card kept:','بدلیں' in ui())
+if os.path.exists('self'):   # گاہک کی طرح: پرانی ایپ خود نیا ورژن ڈھونڈے، اتارے، لگائے
+  V=lambda: re.findall(r'versionName=(\S+)',sh(f'dumpsys package {P}'))[:1]; say('before self update',V()); sh(f'am force-stop {P}'); sh(f'am start -n {P}/.Main'); time.sleep(12); shot('3_offer'); say('alarms after reopening:',[x.strip()[:150] for x in sh('dumpsys alarm').split('\n') if 'missionalarm' in x][:6])
+  if 'اپڈیٹ کریں' in ui(): tap('اپڈیٹ کریں')
+  time.sleep(20); shot('3_ask')
+  for t in ('Settings','Allow from this source','Update'):
+    if f'text="{t}"' in ui(): tap(t,True); time.sleep(2); shot('3_'+t.split()[0])
+  time.sleep(15); ui(); shot('3_after_update'); say('after self update',V(),'alarm card kept:','بدلیں' in ui(),'alarm set:','missionalarm' in sh('dumpsys alarm'))
+if os.path.exists('stop'):   # زبردستی بند (صفائی والی ایپ کی طرح)، پھر کھولنے پر الارم واپس لگ جائے
+  al=lambda: 'missionalarm' in sh('dumpsys alarm')
+  for w in (0,1,3,8):
+    sh(f'am force-stop {P}'); time.sleep(w); b=al(); sh(f'am start -n {P}/.Main'); time.sleep(6); say('closed, wait',w,'alarm while closed',b,'after opening',al()); sh('input keyevent 3'); time.sleep(2); sh(f'am start -n {P}/.Main'); time.sleep(4); say('   home and back:',al())
+  raise SystemExit
 def top(): return (re.findall(r'topResumedActivity=.*?/(\S+)',sh('dumpsys activity activities')) or ['?'])[0]
 def pid(): return sh(f'pidof {P}').strip()
 sp.run(['adb','logcat','-c'])
