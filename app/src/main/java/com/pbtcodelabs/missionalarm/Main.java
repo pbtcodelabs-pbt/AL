@@ -15,6 +15,8 @@ public class Main extends Activity {
     JSONArray a=Store.list(this,"l"); for(int i=0;i<a.length();i++) Store.schedule(this,a.optJSONObject(i)); }
   protected void onSaveInstanceState(Bundle b){ super.onSaveInstanceState(b); b.putString("d",d.toString()); b.putBoolean("form",back!=null && d.has("h")); }
   protected void onResume(){ super.onResume(); if(Store.ringing(this)!=0){ startActivity(new Intent(this,Ring.class)); return; } screen.run(); ui.removeCallbacks(tick); ui.post(tick); }
+  /* from Other Apps: "Mission Alarm" itself */
+  protected void onNewIntent(Intent i){ super.onNewIntent(i); if(i.getBooleanExtra("update",false)){ go(this::home); Upd.refresh(this); } }
   protected void onPause(){ super.onPause(); ui.removeCallbacks(tick); quietAll(); }
   /* 8: the microphone was allowed from the "record" line, so start at once */
   public void onRequestPermissionsResult(int k,String[] n,int[] g){ super.onRequestPermissionsResult(k,n,g); if(k==8 && g.length>0 && g[0]==0 && startRec()) screen.run(); else if(k==8 && g.length>0 && g[0]!=0) say("ریکارڈ کرنے کے لیے مائیک کی اجازت دیں"); }

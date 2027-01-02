@@ -26,3 +26,6 @@ for t in ['Settings','Allow from this source','Update','Install']:
 time.sleep(12); say('version now',ver(),'top',top()); shot('75_after'); say('after:',words()[:10])
 if top()!='.Main': sh(f'am start -n {P}/.Main'); time.sleep(4); shot('75_opened'); say('opened by hand:',words()[:10])
 p=prefs(); say('alarms kept:',html.unescape(p).count('"rep"'),'next kept:',len(re.findall(r'name="next',p)),'scheduled:','missionalarm' in sh('dumpsys alarm')); tap('ٹھیک ہے'); shot('76_closed'); say('news closed:',re.findall(r'name="seen">([^<]*)',prefs()))
+# Other Apps کی فہرست میں خود مشن الارم: ایپ کے اندر ہی اپڈیٹ کی تلاش (انٹرنیٹ اور لائیو صفحہ)
+seed(A,'<string name="seen">%s</string>'%ver()[0]); start(); tap('Other Apps',wait=14); shot('77_list'); w=words(); say('list has itself:',[x for x in w if 'Mission' in x]); n=[x for x in nodes() if 'Mission Alarm' in x[0]+x[1]]; x=n[0] if n else None
+sh(f'input tap {(x[2]+x[4])//2} {(x[3]+x[5])//2}' if x else 'input tap 200 300'); time.sleep(7); shot('78_from_list'); say('from list:',top(),words()[:6])
