@@ -1,0 +1,26 @@
+install Performing Streamed Install
+Success
+ 
+    versionCode=15 minSdk=26 targetSdk=34
+    versionName=AL#009
+ not debuggable
+alarm set in old: True
+before self update ['AL#009']
+alarms after reopening: ['RTC_WAKEUP #44: Alarm{82aa037 type 0 origWhen 1798950060000 whenElapsed 86449922 com.pbtcodelabs.missionalarm}', 'showIntent=PendingIntent{88129a4: PendingIntentRecord{f915478 com.pbtcodelabs.missionalarm startActivity}}', 'operation=PendingIntent{286e30d: PendingIntentRecord{737ebb6 com.pbtcodelabs.missionalarm broadcastIntent}}', 'Next wake from idle: Alarm{82aa037 type 0 origWhen 1798950060000 whenElapsed 86449922 com.pbtcodelabs.missionalarm}', 'showIntent=PendingIntent{88129a4: PendingIntentRecord{f915478 com.pbtcodelabs.missionalarm startActivity}}', 'operation=PendingIntent{286e30d: PendingIntentRecord{737ebb6 com.pbtcodelabs.missionalarm broadcastIntent}}']
+after self update ['AL#010'] alarm card kept: True alarm set: True
+HELP before .Main 6088
+HELP + 6 .Hub 6088
+HELP + 14 .Hub 6088
+HELP + 20 .Hub 6088
+HELP back -> .Main 6088
+Other Apps before .Main 6088
+Other Apps + 6 .Hub 6088
+Other Apps + 14 .Hub 6088
+Other Apps + 20 .Hub 6088
+Other Apps back -> .Main 6088
+alarm set: True
+01-02 04:23:08.335  6320  6362 E chromium: [ERROR:simple_version_upgrade.cc(152)] Failed to write a new fake index.
+01-02 04:23:08.336  6320  6370 E chromium: [ERROR:simple_version_upgrade.cc(152)] Failed to write a new fake index.
+01-02 04:23:20.187  6320  6320 I chromium: [INFO:CONSOLE(322)] "Info: The current domain is not authorized for OAuth operations. This will prevent signInWithPopup, signInWithRedirect, linkWithPopup and linkWithRedirect from working. Add your domain (pbtcodelab
+01-02 04:24:00.480   522  1935 I ActivityManager: Killing 6350:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 0): isolated not needed
+01-02 04:24:45.721   522  1947 I ActivityManager: Killing 6664:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:1/u0a192i1 (adj 0): isolated not needed
