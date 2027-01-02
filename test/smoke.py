@@ -25,6 +25,13 @@ if os.path.exists('newer.apk'):   # پرانی کے اوپر نئی: لگے، ا
   r=sp.run(['adb','install','-r','newer.apk'],capture_output=True,text=True); say('OVER install',r.stdout,r.stderr[-300:])
   say(sh(f'dumpsys package {P} | grep -E "versionCode|versionName"')); time.sleep(4); say('alarm kept before open:','missionalarm' in sh('dumpsys alarm'))
   sh(f'am start -n {P}/.Main'); time.sleep(5); ui(); shot('3_after_update'); say('alarm card kept:','بدلیں' in ui())
+if os.path.exists('self'):   # گاہک کی طرح: پرانی ایپ خود نیا ورژن ڈھونڈے، اتارے، لگائے
+  V=lambda: re.findall(r'versionName=(\S+)',sh(f'dumpsys package {P}'))[:1]; say('before self update',V()); sh(f'am force-stop {P}'); sh(f'am start -n {P}/.Main'); time.sleep(12); shot('3_offer')
+  if 'اپڈیٹ کریں' in ui(): tap('اپڈیٹ کریں')
+  time.sleep(20); shot('3_ask')
+  for t in ('Settings','Allow from this source','Update'):
+    if f'text="{t}"' in ui(): tap(t); time.sleep(2)
+  time.sleep(15); ui(); shot('3_after_update'); say('after self update',V(),'alarm card kept:','بدلیں' in ui(),'alarm set:','missionalarm' in sh('dumpsys alarm'))
 def top(): return (re.findall(r'topResumedActivity=.*?/(\S+)',sh('dumpsys activity activities')) or ['?'])[0]
 def pid(): return sh(f'pidof {P}').strip()
 sp.run(['adb','logcat','-c'])

@@ -2,7 +2,7 @@
 # apk خالی = ریپو کا کوڈ (test/shots.py)؛ apk = لنک ہو تو وہی گاہک والی APK لگا کر کھولتا ہے (test/smoke.py)
 name: Phone test
 on:
-  workflow_dispatch: { inputs: { apk: { description: "APK کا لنک (اختیاری)", required: false, default: "" }, newer: { description: "اس کے اوپر لگنے والی نئی APK (اختیاری)", required: false, default: "" } } }
+  workflow_dispatch: { inputs: { apk: { description: "APK کا لنک (اختیاری)", required: false, default: "" }, newer: { description: "اس کے اوپر لگنے والی نئی APK (اختیاری)؛ self = پرانی ایپ خود کو لائیو لنک سے اپڈیٹ کرے", required: false, default: "" } } }
   push: { branches: ['al-test/**'] }
 permissions: { contents: write }
 jobs:
@@ -16,7 +16,7 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.7" }
-      - run: if [ -n "$APK" ]; then curl -fsSL "$APK" -o public.apk; if [ -n "$NEWER" ]; then curl -fsSL "$NEWER" -o newer.apk; fi; else cp app/src/main/assets/news.txt /tmp/n; printf 'AL#999\n- یہ آزمائشی اپڈیٹ کی پہلی بات ہے\n- اور یہ دوسری بات ہے\n' | cat - /tmp/n > app/src/main/assets/news.txt; gradle assembleDebug --no-daemon "-PtestVer=AL#999"; mkdir -p /tmp/upd; cp app/build/outputs/apk/debug/app-debug.apk /tmp/upd/MissionAlarm.apk; cp app/src/main/assets/news.txt /tmp/upd/; cp /tmp/n app/src/main/assets/news.txt; gradle assembleDebug --no-daemon; fi
+      - run: if [ -n "$APK" ]; then curl -fsSL "$APK" -o public.apk; if [ "$NEWER" = self ]; then touch self; elif [ -n "$NEWER" ]; then curl -fsSL "$NEWER" -o newer.apk; fi; else cp app/src/main/assets/news.txt /tmp/n; printf 'AL#999\n- یہ آزمائشی اپڈیٹ کی پہلی بات ہے\n- اور یہ دوسری بات ہے\n' | cat - /tmp/n > app/src/main/assets/news.txt; gradle assembleDebug --no-daemon "-PtestVer=AL#999"; mkdir -p /tmp/upd; cp app/build/outputs/apk/debug/app-debug.apk /tmp/upd/MissionAlarm.apk; cp app/src/main/assets/news.txt /tmp/upd/; cp /tmp/n app/src/main/assets/news.txt; gradle assembleDebug --no-daemon; fi
       - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_6, emulator-options: "-no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim -camera-back emulated", script: "if [ -n \"$APK\" ]; then python3 test/smoke.py; else python3 test/shots.py; fi" }
