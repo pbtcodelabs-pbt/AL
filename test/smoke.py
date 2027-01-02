@@ -32,6 +32,11 @@ if os.path.exists('self'):   # گاہک کی طرح: پرانی ایپ خود ن
   for t in ('Settings','Allow from this source','Update'):
     if f'text="{t}"' in ui(): tap(t,True); time.sleep(2); shot('3_'+t.split()[0])
   time.sleep(15); ui(); shot('3_after_update'); say('after self update',V(),'alarm card kept:','بدلیں' in ui(),'alarm set:','missionalarm' in sh('dumpsys alarm'))
+if os.path.exists('stop'):   # زبردستی بند (صفائی والی ایپ کی طرح)، پھر کھولنے پر الارم واپس لگ جائے
+  al=lambda: 'missionalarm' in sh('dumpsys alarm')
+  for w in (0,1,3,8):
+    sh(f'am force-stop {P}'); time.sleep(w); b=al(); sh(f'am start -n {P}/.Main'); time.sleep(6); say('closed, wait',w,'alarm while closed',b,'after opening',al()); sh('input keyevent 3'); time.sleep(2); sh(f'am start -n {P}/.Main'); time.sleep(4); say('   home and back:',al())
+  raise SystemExit
 def top(): return (re.findall(r'topResumedActivity=.*?/(\S+)',sh('dumpsys activity activities')) or ['?'])[0]
 def pid(): return sh(f'pidof {P}').strip()
 sp.run(['adb','logcat','-c'])
